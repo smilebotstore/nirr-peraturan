@@ -3,6 +3,7 @@
 @tailwind utilities;
 
 :root {
+  color-scheme: dark;
   --bg-canvas: #061121;
   --bg-surface: #0a1930;
   --bg-card: #0f223f;
@@ -25,6 +26,7 @@
 html {
   scroll-behavior: smooth;
   overflow-x: hidden;
+  color-scheme: dark;
 }
 
 body {
@@ -37,11 +39,10 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Tactile GPU-only animations */
 @keyframes fadeUp {
   from {
     opacity: 0;
-    transform: translate3d(0, 14px, 0);
+    transform: translate3d(0, 12px, 0);
   }
   to {
     opacity: 1;
@@ -50,10 +51,10 @@ body {
 }
 
 .animate-fade-up {
-  animation: fadeUp 480ms var(--ease-ui) both;
+  animation: fadeUp 420ms var(--ease-ui) both;
 }
 
-/* Hero Full-Bleed NIRR Logo Background + Dark Overlay (No Map/Box) */
+/* Hero Full-Bleed NIRR Logo Background + Dark Overlay */
 .hero-section {
   position: relative;
   overflow: hidden;
@@ -85,8 +86,8 @@ body {
 
 /* Mini 3D Book Thumbnail (Category Page) */
 .mini-book {
-  width: 82px;
-  height: 112px;
+  width: 80px;
+  height: 110px;
   border-radius: 3px 9px 9px 3px;
   position: relative;
   flex-shrink: 0;
@@ -97,8 +98,8 @@ body {
   justify-content: space-between;
   text-align: center;
   border: 1.5px solid rgba(226, 184, 87, 0.55);
-  box-shadow: -5px 8px 18px rgba(0, 0, 0, 0.58), inset 8px 0 12px rgba(0, 0, 0, 0.5);
-  transition: transform 240ms var(--ease-ui);
+  box-shadow: -4px 7px 14px rgba(0, 0, 0, 0.52);
+  transition: transform 220ms var(--ease-ui);
   transform: perspective(420px) rotateY(-14deg);
 }
 .group:hover .mini-book {
@@ -124,7 +125,7 @@ body {
   background: repeating-linear-gradient(90deg, #ece4d0, #d4cab2 1.5px, #faf6ec 3px);
 }
 
-/* ===== 3D REALISTIC ZERO-LAG FLIPBOOK (ANYFLIP PHYSICS) ===== */
+/* ===== 60FPS ZERO-LAG 3D FLIPBOOK (PC + MOBILE) ===== */
 .book-stage-bg {
   background: radial-gradient(ellipse 68% 58% at 50% 48%, #0e2442 0%, #061121 55%, #040b16 100%);
 }
@@ -133,8 +134,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 14px 10px;
-  transition: transform 240ms var(--ease-ui);
+  padding: 10px 6px;
+  transition: transform 220ms var(--ease-ui);
   transform-origin: center center;
   will-change: transform;
 }
@@ -142,7 +143,7 @@ body {
 .book-desk {
   position: relative;
   transform: translate3d(-25%, 0, 0);
-  transition: transform 600ms var(--ease-book);
+  transition: transform 440ms var(--ease-book);
   will-change: transform;
 }
 .book-desk.is-open {
@@ -152,21 +153,19 @@ body {
   transform: translate3d(25%, 0, 0);
 }
 
+/* Lightweight flat hardcover rim (no expensive animated box-shadow!) */
 .hardcover-board-rim {
   position: absolute;
-  inset: -6px -10px -6px -10px;
+  inset: -6px -9px -6px -9px;
   border-radius: 8px;
   background: linear-gradient(90deg, #07162e 0%, #0d2447 47%, #040d1d 50%, #0d2447 53%, #07162e 100%);
   border: 1.5px solid rgba(226, 184, 87, 0.42);
-  box-shadow: 0 22px 46px rgba(0, 0, 0, 0.65);
   pointer-events: none;
   opacity: 0;
-  transform: scale(0.985);
-  transition: opacity 380ms ease, transform 420ms var(--ease-book);
+  transition: opacity 280ms ease;
 }
 .book-desk.is-open .hardcover-board-rim {
   opacity: 1;
-  transform: scale(1);
 }
 
 .paper-stack-left,
@@ -176,7 +175,7 @@ body {
   bottom: 3px;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 360ms ease, width 400ms ease;
+  transition: opacity 260ms ease;
   z-index: 2;
 }
 .paper-stack-left {
@@ -184,14 +183,12 @@ body {
   width: 6px;
   border-radius: 3px 0 0 3px;
   background: repeating-linear-gradient(90deg, #dfd6c1 0px, #efe8d8 1px, #cfc5ae 2px);
-  box-shadow: inset 1px 0 2px rgba(0, 0, 0, 0.25);
 }
 .paper-stack-right {
   right: -6px;
   width: 6px;
   border-radius: 0 3px 3px 0;
   background: repeating-linear-gradient(90deg, #cfc5ae 0px, #efe8d8 1px, #dfd6c1 2px);
-  box-shadow: inset -1px 0 2px rgba(0, 0, 0, 0.25);
 }
 .book-desk.is-open .paper-stack-left,
 .book-desk.is-open .paper-stack-right {
@@ -200,19 +197,18 @@ body {
 
 .closed-thickness-right {
   position: absolute;
-  top: 6px;
-  bottom: 6px;
-  right: -9px;
-  width: 9px;
+  top: 5px;
+  bottom: 5px;
+  right: -8px;
+  width: 8px;
   border-radius: 0 4px 4px 0;
   background: repeating-linear-gradient(90deg, #c8bea7 0px, #f2ecde 1.5px, #d8ceb7 3px);
   border-top: 1px solid rgba(226, 184, 87, 0.35);
   border-bottom: 1px solid rgba(226, 184, 87, 0.35);
   border-right: 1px solid #0b2040;
-  box-shadow: 6px 14px 28px rgba(0, 0, 0, 0.6);
   pointer-events: none;
   opacity: 1;
-  transition: opacity 220ms ease;
+  transition: opacity 180ms ease;
   z-index: 1;
 }
 .book-desk.is-open .closed-thickness-right,
@@ -224,10 +220,12 @@ body {
   position: relative;
   z-index: 5;
   contain: layout style;
+  touch-action: pan-y;
 }
 
+/* ZERO inset box-shadow on flipping pages for locked 60fps on PC & Mobile! */
 .book-page {
-  background: var(--paper-bg);
+  background-color: var(--paper-bg);
   color: var(--ink-body);
   overflow: hidden;
   position: relative;
@@ -242,70 +240,100 @@ body {
   pointer-events: none !important;
 }
 
-.book-page.cover-front-page {
-  background: linear-gradient(155deg, #102e5c 0%, #091c38 54%, #050f22 100%) !important;
-  color: #f8fafc;
-  border: 1.5px solid rgba(226, 184, 87, 0.62);
-  border-radius: 3px 8px 8px 3px;
-  padding: 22px 22px 22px 34px;
-  box-shadow: inset 18px 0 26px rgba(0, 0, 0, 0.52);
-}
-.book-page.cover-front-page::before {
-  content: '';
-  position: absolute;
-  left: 15px;
-  top: 0;
-  bottom: 0;
-  width: 4px;
-  background: linear-gradient(90deg, rgba(0, 0, 0, 0.68), rgba(255, 255, 255, 0.2), rgba(0, 0, 0, 0.45));
-}
-
+/* Hardcover Shell — Identical color on PC & Mobile via explicit solid fallback + inner .cover-surface */
+.book-page.cover-front-page,
 .book-page.cover-back-page {
-  background: linear-gradient(205deg, #102e5c 0%, #091c38 54%, #050f22 100%) !important;
+  background-color: #091c38 !important;
   color: #f8fafc;
+  padding: 0;
   border: 1.5px solid rgba(226, 184, 87, 0.62);
-  border-radius: 8px 3px 3px 8px;
-  padding: 22px 34px 22px 22px;
-  box-shadow: inset -18px 0 26px rgba(0, 0, 0, 0.52);
 }
-.book-page.cover-back-page::before {
-  content: '';
-  position: absolute;
-  right: 15px;
-  top: 0;
-  bottom: 0;
-  width: 4px;
-  background: linear-gradient(90deg, rgba(0, 0, 0, 0.45), rgba(255, 255, 255, 0.2), rgba(0, 0, 0, 0.68));
+.book-page.cover-front-page {
+  border-radius: 3px 8px 8px 3px;
+}
+.book-page.cover-back-page {
+  border-radius: 8px 3px 3px 8px;
 }
 
-/* Category-specific Hardcover Gradients (immune to StPageFlip inline style resets!) */
-.book-page.cover-theme-kuhap {
-  background: linear-gradient(155deg, #102e5c 0%, #091c38 54%, #050f22 100%) !important;
+.cover-surface {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  contain: layout paint style;
 }
-.book-page.cover-theme-kuhp {
-  background: linear-gradient(155deg, #431526 0%, #240a14 54%, #110409 100%) !important;
+.cover-surface.front {
+  padding: 20px 20px 20px 30px;
 }
-.book-page.cover-theme-rules {
-  background: linear-gradient(155deg, #0d345c 0%, #071d36 54%, #040f1e 100%) !important;
+.cover-surface.back {
+  padding: 20px 30px 20px 20px;
 }
-.book-page.cover-theme-uud {
-  background: linear-gradient(155deg, #162b57 0%, #0b1836 54%, #060d1f 100%) !important;
+/* Spine light/shadow groove via zero-cost gradient (no inset box-shadow lag!) */
+.cover-surface.front::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 24px;
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.5) 0%,
+    rgba(0, 0, 0, 0.22) 55%,
+    rgba(255, 255, 255, 0.14) 64%,
+    rgba(0, 0, 0, 0.28) 74%,
+    transparent 100%
+  );
+  pointer-events: none;
 }
-.book-page.cover-theme-uu {
-  background: linear-gradient(155deg, #0c3648 0%, #071f2b 54%, #041118 100%) !important;
+.cover-surface.back::before {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 24px;
+  background: linear-gradient(
+    270deg,
+    rgba(0, 0, 0, 0.5) 0%,
+    rgba(0, 0, 0, 0.22) 55%,
+    rgba(255, 255, 255, 0.14) 64%,
+    rgba(0, 0, 0, 0.28) 74%,
+    transparent 100%
+  );
+  pointer-events: none;
 }
-.book-page.cover-theme-perpres {
-  background: linear-gradient(155deg, #222452 0%, #111330 54%, #090a1c 100%) !important;
+
+/* Explicit solid + gradient per category — 100% identical on PC & Mobile */
+.cover-theme-kuhap {
+  background-color: #091c38 !important;
+  background-image: linear-gradient(155deg, #102e5c 0%, #091c38 54%, #050f22 100%) !important;
+}
+.cover-theme-kuhp {
+  background-color: #240a14 !important;
+  background-image: linear-gradient(155deg, #431526 0%, #240a14 54%, #110409 100%) !important;
+}
+.cover-theme-rules {
+  background-color: #071d36 !important;
+  background-image: linear-gradient(155deg, #0d345c 0%, #071d36 54%, #040f1e 100%) !important;
+}
+.cover-theme-uud {
+  background-color: #0b1836 !important;
+  background-image: linear-gradient(155deg, #162b57 0%, #0b1836 54%, #060d1f 100%) !important;
+}
+.cover-theme-uu {
+  background-color: #071f2b !important;
+  background-image: linear-gradient(155deg, #0c3648 0%, #071f2b 54%, #041118 100%) !important;
+}
+.cover-theme-perpres {
+  background-color: #111330 !important;
+  background-image: linear-gradient(155deg, #222452 0%, #111330 54%, #090a1c 100%) !important;
 }
 
 .book-page.endpaper-page {
-  background: linear-gradient(135deg, #0b203f 0%, #07152b 100%) !important;
+  background-color: #07152b !important;
+  background-image: linear-gradient(135deg, #0b203f 0%, #07152b 100%) !important;
   color: #94a3b8;
   padding: 20px;
-  box-shadow: inset -24px 0 32px -12px rgba(0, 0, 0, 0.65);
-}
-.book-page.endpaper-back {
-  box-shadow: inset 24px 0 32px -12px rgba(0, 0, 0, 0.65);
 }
 
 .cover-frame {
@@ -314,7 +342,7 @@ body {
   width: 100%;
   border: 1.5px solid rgba(226, 184, 87, 0.58);
   border-radius: 6px;
-  padding: 24px 18px;
+  padding: 20px 14px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -333,15 +361,16 @@ body {
 .paper-inner {
   height: 100%;
   width: 100%;
-  padding: 22px 24px 18px;
+  padding: 20px 22px 16px;
   display: flex;
   flex-direction: column;
   font-family: 'EB Garamond', Georgia, serif;
-  background: var(--paper-bg);
+  background-color: var(--paper-bg);
   position: relative;
+  contain: layout paint style;
 }
 .book-page.--left .paper-inner {
-  background: linear-gradient(
+  background-image: linear-gradient(
     90deg,
     #ece5d3 0%,
     #faf6ec 6%,
@@ -352,7 +381,7 @@ body {
   );
 }
 .book-page.--right .paper-inner {
-  background: linear-gradient(
+  background-image: linear-gradient(
     90deg,
     #b8ab92 0%,
     #d9ceb7 3%,
@@ -363,7 +392,7 @@ body {
   );
 }
 
-/* Side Drawers (Fixed z-index & zero horizontal overflow) */
+/* Side Drawers */
 .drawer-overlay {
   position: fixed;
   inset: 0;
@@ -372,13 +401,13 @@ body {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 200ms ease, visibility 0s linear 200ms;
+  transition: opacity 180ms ease, visibility 0s linear 180ms;
 }
 .drawer-overlay.open {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
-  transition: opacity 200ms ease, visibility 0s linear 0s;
+  transition: opacity 180ms ease, visibility 0s linear 0s;
 }
 .drawer-panel {
   position: fixed;
@@ -395,7 +424,7 @@ body {
   visibility: hidden;
   pointer-events: none;
   transform: translate3d(100%, 0, 0);
-  transition: transform 240ms var(--ease-ui), opacity 200ms ease, visibility 0s linear 240ms;
+  transition: transform 220ms var(--ease-ui), opacity 180ms ease, visibility 0s linear 220ms;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -406,7 +435,7 @@ body {
   pointer-events: auto;
   box-shadow: -16px 0 44px rgba(0, 0, 0, 0.7);
   transform: translate3d(0, 0, 0);
-  transition: transform 240ms var(--ease-ui), opacity 200ms ease, visibility 0s linear 0s;
+  transition: transform 220ms var(--ease-ui), opacity 180ms ease, visibility 0s linear 0s;
 }
 .drawer-body {
   padding: 16px;
@@ -436,12 +465,22 @@ body {
   .book-desk.is-open,
   .book-desk.is-back {
     transform: translate3d(0, 0, 0);
+    transition: none;
   }
   .hardcover-board-rim,
   .paper-stack-left,
   .paper-stack-right,
   .closed-thickness-right {
     display: none;
+  }
+  .paper-inner {
+    padding: 16px 16px 14px;
+  }
+  .cover-surface.front {
+    padding: 16px 16px 16px 24px;
+  }
+  .cover-frame {
+    padding: 16px 12px;
   }
 }
 

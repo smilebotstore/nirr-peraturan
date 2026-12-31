@@ -48,17 +48,17 @@ export default function BookViewerPage({ categories = [] }) {
       <Navbar categories={categories} />
 
       {/* 2. ONLY Back button to previous Category list page + compact page indicator */}
-      <div className="max-w-[1280px] w-full mx-auto px-4 sm:px-5 pt-3.5 pb-1 flex items-center justify-between gap-3 flex-wrap">
+      <div className="max-w-[1280px] w-full mx-auto px-3 sm:px-5 pt-2.5 sm:pt-3.5 pb-1 flex items-center justify-between gap-2 flex-wrap">
         <Link
           to={`/kategori/${catSlug}`}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0d213d] border border-sky-400/30 text-slate-50 hover:bg-sky-400/18 hover:border-sky-400/65 hover:-translate-x-1 active:scale-95 transition-all text-[13.5px] font-semibold"
+          className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-[#0d213d] border border-sky-400/30 text-slate-50 hover:bg-sky-400/18 hover:border-sky-400/65 hover:-translate-x-1 active:scale-95 transition-all text-[12.5px] sm:text-[13.5px] font-semibold"
         >
-          <ArrowLeft className="w-4 h-4" />
+          <ArrowLeft className="w-4 h-4 shrink-0" />
           Kembali ke Kategori {catShort}
         </Link>
 
         {regulation && (
-          <div className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-full bg-[#0b1b33] border border-sky-400/22 text-xs text-slate-300 max-w-full">
+          <div className="hidden sm:inline-flex items-center gap-2.5 px-3.5 py-2 rounded-full bg-[#0b1b33] border border-sky-400/22 text-xs text-slate-300 max-w-full">
             <span className="truncate max-w-[200px] sm:max-w-[300px]">{regulation.number}</span>
             <span className="text-slate-500">•</span>
             <strong className="font-mono text-sky-400 truncate max-w-[190px] sm:max-w-[260px]">
