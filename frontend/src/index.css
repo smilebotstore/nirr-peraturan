@@ -220,7 +220,23 @@ body {
   position: relative;
   z-index: 5;
   contain: layout style;
-  touch-action: pan-y;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Isolate StPageFlip 60fps DOM mutations from full-page layout reflow (eliminates PC & Mobile stutter!) */
+.flipbook-container .stf__parent {
+  contain: layout size style;
+  touch-action: none;
+}
+.flipbook-container .stf__block {
+  touch-action: none;
+}
+.flipbook-container .stf__item {
+  will-change: transform, clip-path;
+  transform: translateZ(0);
 }
 
 /* ZERO inset box-shadow on flipping pages for locked 60fps on PC & Mobile! */
@@ -304,26 +320,38 @@ body {
 }
 
 /* Explicit solid + gradient per category — 100% identical on PC & Mobile */
+.book-page.cover-theme-kuhap,
+.cover-surface.cover-theme-kuhap,
 .cover-theme-kuhap {
   background-color: #091c38 !important;
   background-image: linear-gradient(155deg, #102e5c 0%, #091c38 54%, #050f22 100%) !important;
 }
+.book-page.cover-theme-kuhp,
+.cover-surface.cover-theme-kuhp,
 .cover-theme-kuhp {
   background-color: #240a14 !important;
   background-image: linear-gradient(155deg, #431526 0%, #240a14 54%, #110409 100%) !important;
 }
+.book-page.cover-theme-rules,
+.cover-surface.cover-theme-rules,
 .cover-theme-rules {
   background-color: #071d36 !important;
   background-image: linear-gradient(155deg, #0d345c 0%, #071d36 54%, #040f1e 100%) !important;
 }
+.book-page.cover-theme-uud,
+.cover-surface.cover-theme-uud,
 .cover-theme-uud {
   background-color: #0b1836 !important;
   background-image: linear-gradient(155deg, #162b57 0%, #0b1836 54%, #060d1f 100%) !important;
 }
+.book-page.cover-theme-uu,
+.cover-surface.cover-theme-uu,
 .cover-theme-uu {
   background-color: #071f2b !important;
   background-image: linear-gradient(155deg, #0c3648 0%, #071f2b 54%, #041118 100%) !important;
 }
+.book-page.cover-theme-perpres,
+.cover-surface.cover-theme-perpres,
 .cover-theme-perpres {
   background-color: #111330 !important;
   background-image: linear-gradient(155deg, #222452 0%, #111330 54%, #090a1c 100%) !important;

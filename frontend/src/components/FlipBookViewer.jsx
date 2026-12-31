@@ -370,7 +370,6 @@ export default function FlipBookViewer({ regulation, initialPage = 1, onPageStat
   const stackLeftRef = useRef(null);
   const stackRightRef = useRef(null);
   const soundRef = useRef(true);
-  const touchStartRef = useRef(null);
 
   const [dims, setDims] = useState(getViewportDims);
   const { isMobile, pageW, pageH } = dims;
@@ -542,20 +541,49 @@ export default function FlipBookViewer({ regulation, initialPage = 1, onPageStat
       minHeight: 400,
       maxHeight: 660,
       drawShadow: true,
-      flippingTime: isMobile ? 420 : 520,
+      flippingTime: 560,
       usePortrait: isMobile,
       startZIndex: 0,
       autoSize: false,
-      maxShadowOpacity: isMobile ? 0.28 : 0.36,
+      maxShadowOpacity: 0.34,
       showCover: false,
-      mobileScrollSupport: true,
-      showPageCorners: !isMobile,
-      swipeDistance: 20,
+      useMouseEvents: true,
+      mobileScrollSupport: false, // CRITICAL: lets user hold & drag paper freely with finger just like PC cursor!
+      showPageCorners: true,      // Consistent interactive corner-peel on BOTH PC & Mobile
+      swipeDistance: 18,
       clickEventForward: false
     });
 
     pf.loadFromHTML(bookRoot.querySelectorAll('.book-page'));
     flipRef.current = pf;
+
+    // Make Mobile touch dragging 100% consistent with PC cursor dragging:
+    // 1) Remove StPageFlip's 250ms touch start delay (`swipeTimeout`) so the paper bends IMMEDIATELY under your finger
+    //    and never snaps abruptly on short holds/drags.
+    // 2) Patch portrait `stopMove` threshold from `pos.x <= 0` (left screen edge!) to `pos.x <= pageWidth * 0.55`
+    //    so dragging past 45% smoothly completes the curved turn, while releasing earlier gently springs back!
+    if (isMobile) {
+      const ui = pf.getUI?.();
+      if (ui) {
+        ui.swipeTimeout = 0;
+      }
+      const ctrl = pf.getFlipController?.();
+      if (ctrl && typeof ctrl.stopMove === 'function') {
+        const origStopMove = ctrl.stopMove.bind(ctrl);
+        ctrl.stopMove = function patchedPortraitStopMove() {
+          const calc = this.getCalculation?.();
+          if (!calc) return origStopMove();
+          const pos = calc.getPosition();
+          const rect = this.getBoundsRect();
+          const yTarget = calc.getCorner() === 'bottom' ? rect.height : 0;
+          if (pos.x <= rect.pageWidth * 0.55) {
+            this.animateFlippingTo(pos, { x: -rect.pageWidth, y: yTarget }, true);
+          } else {
+            this.animateFlippingTo(pos, { x: rect.pageWidth, y: yTarget }, false);
+          }
+        };
+      }
+    }
 
     bookRoot.querySelectorAll('[data-toc-jump]').forEach((btn) => {
       btn.addEventListener('click', (e) => {
@@ -627,14 +655,15 @@ export default function FlipBookViewer({ regulation, initialPage = 1, onPageStat
 
   const flipNext = () => {
     const pf = flipRef.current;
-    if (!pf || pf.getCurrentPageIndex() >= lastSpreadRaw) return;
+    // Never interrupt an active flip/fold (prevents instant animationless page jumps!)
+    if (!pf || pf.getState() !== 'read' || pf.getCurrentPageIndex() >= lastSpreadRaw) return;
     if (pf.getCurrentPageIndex() <= 0 && !isMobile) deskRef.current?.classList.add('is-open');
     pf.flipNext('bottom');
   };
 
   const flipPrev = () => {
     const pf = flipRef.current;
-    if (!pf || pf.getCurrentPageIndex() <= 0) return;
+    if (!pf || pf.getState() !== 'read' || pf.getCurrentPageIndex() <= 0) return;
     pf.flipPrev('bottom');
   };
 
@@ -644,42 +673,6 @@ export default function FlipBookViewer({ regulation, initialPage = 1, onPageStat
     const raw = toRawIdx(pgNum);
     if (raw > 0 && raw < lastSpreadRaw && !isMobile) deskRef.current?.classList.add('is-open');
     pf.flip(raw);
-  };
-
-  // Effortless Mobile Touch Swipe & Tap-to-Flip handler
-  const handleTouchStart = (e) => {
-    if (!isMobile || e.touches.length !== 1) return;
-    const t = e.touches[0];
-    touchStartRef.current = { x: t.clientX, y: t.clientY, time: Date.now() };
-  };
-
-  const handleTouchEnd = (e) => {
-    if (!isMobile || !touchStartRef.current || e.changedTouches.length !== 1) return;
-    if (e.target.closest('[data-toc-jump]')) {
-      touchStartRef.current = null;
-      return;
-    }
-    const start = touchStartRef.current;
-    touchStartRef.current = null;
-    const t = e.changedTouches[0];
-    const dx = t.clientX - start.x;
-    const dy = t.clientY - start.y;
-    const dt = Date.now() - start.time;
-
-    // Horizontal swipe anywhere on the book
-    if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy) * 1.2) {
-      if (dx < 0) flipNext();
-      else flipPrev();
-      return;
-    }
-
-    // Quick clean tap on right/left side of book
-    if (Math.abs(dx) < 12 && Math.abs(dy) < 12 && dt < 280 && deskRef.current) {
-      const rect = deskRef.current.getBoundingClientRect();
-      const relX = (t.clientX - rect.left) / rect.width;
-      if (relX >= 0.38) flipNext();
-      else flipPrev();
-    }
   };
 
   useEffect(() => {
@@ -746,12 +739,7 @@ export default function FlipBookViewer({ regulation, initialPage = 1, onPageStat
           <ChevronLeft className="w-5 h-5" />
         </button>
 
-        <div
-          className="zoom-viewport"
-          style={{ transform: `scale(${zoom})` }}
-          onTouchStart={handleTouchStart}
-          onTouchEnd={handleTouchEnd}
-        >
+        <div className="zoom-viewport" style={{ transform: `scale(${zoom})` }}>
           <div className="book-desk" ref={deskRef}>
             <div className="hardcover-board-rim" aria-hidden="true" />
             <div className="paper-stack-left" ref={stackLeftRef} aria-hidden="true" />
