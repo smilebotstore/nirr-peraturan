@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.netlify/
+.env
+*.log
+*.pdf
+*.PDF
+ss.png
+1798608911597.jpg
+IMG-20260704-WA0008.jpg
+prompt.txt
+design-preview/
+design-system/
