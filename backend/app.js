@@ -1,25 +1,7 @@
 import express from 'express';
 import cors from 'cors';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import dataset from './data/regulations.js';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-
-function loadDataset() {
-  const candidates = [
-    path.resolve(__dirname, 'data/regulations.json'),
-    path.resolve(process.cwd(), 'backend/data/regulations.json')
-  ];
-  for (const p of candidates) {
-    if (fs.existsSync(p)) {
-      return JSON.parse(fs.readFileSync(p, 'utf8'));
-    }
-  }
-  return { generatedAt: null, totalRegulations: 0, categories: [], regulations: [] };
-}
-
-const dataset = loadDataset();
 const viewCounts = new Map();
 
 function stripHeavyFields(reg) {

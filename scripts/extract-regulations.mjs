@@ -854,23 +854,23 @@ async function run() {
     );
   }
 
+  const payload = {
+    generatedAt: new Date().toISOString(),
+    totalRegulations: regulations.length,
+    categories: CATEGORIES,
+    regulations
+  };
+  const jsonText = JSON.stringify(payload, null, 2);
+
   fs.mkdirSync(path.dirname(OUTPUT_PATH), { recursive: true });
+  fs.writeFileSync(OUTPUT_PATH, jsonText, 'utf8');
   fs.writeFileSync(
-    OUTPUT_PATH,
-    JSON.stringify(
-      {
-        generatedAt: new Date().toISOString(),
-        totalRegulations: regulations.length,
-        categories: CATEGORIES,
-        regulations
-      },
-      null,
-      2
-    ),
+    path.resolve(ROOT_DIR, 'backend/data/regulations.js'),
+    `// Auto-generated from 28 PDFs + prompt.txt (bundled cleanly for Node ESM & Netlify Functions)\nexport default ${jsonText};\n`,
     'utf8'
   );
 
-  console.log(`\nDone! Extracted ${regulations.length} regulations to ${OUTPUT_PATH}`);
+  console.log(`\nDone! Extracted ${regulations.length} regulations to ${OUTPUT_PATH} & regulations.js`);
 }
 
 run().catch((err) => {
