@@ -7,14 +7,14 @@
   --bg-canvas: #061121;
   --bg-surface: #0a1930;
   --bg-card: #0f223f;
-  --color-primary: #d4af63;
-  --color-gold: #d4af63;
-  --paper-bg: #d9c79f;
+  --color-primary: #38bdf8;
+  --color-gold: #c9a55a;
+  --paper-bg: #cfba8f;
   --ink-heading: #24160c;
-  --ink-body: #342214;
-  --ink-muted: #664e36;
-  --border-subtle: rgba(212, 175, 99, 0.22);
-  --border-hover: rgba(212, 175, 99, 0.55);
+  --ink-body: #322114;
+  --ink-muted: #5c4630;
+  --border-subtle: rgba(56, 189, 248, 0.16);
+  --border-hover: rgba(56, 189, 248, 0.48);
   --ease-ui: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-book: cubic-bezier(0.25, 0.8, 0.25, 1);
 }
@@ -59,7 +59,7 @@ body {
   position: relative;
   overflow: hidden;
   background-color: #050d1a;
-  border-bottom: 1px solid rgba(212, 175, 99, 0.18);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.14);
 }
 .hero-logo-bg {
   position: absolute;
@@ -76,31 +76,32 @@ body {
   inset: 0;
   background: linear-gradient(
     180deg,
-    rgba(6, 10, 18, 0.72) 0%,
-    rgba(8, 12, 20, 0.78) 72%,
+    rgba(4, 10, 20, 0.72) 0%,
+    rgba(4, 10, 20, 0.76) 72%,
     #061121 100%
   );
   pointer-events: none;
   z-index: 1;
 }
 
-/* Classic Antique Mini Book Cover (HomePage) */
+/* Mini Book Cover (HomePage) — Real Aged Leather Texture */
 .mini-book {
-  width: 84px;
-  height: 116px;
+  width: 82px;
+  height: 112px;
   border-radius: 3px 9px 9px 3px;
   position: relative;
   flex-shrink: 0;
-  padding: 8px 7px 8px 14px;
+  padding: 7px 6px 7px 13px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
   text-align: center;
-  border: 1.5px solid rgba(212, 175, 99, 0.65);
-  box-shadow: -5px 8px 16px rgba(0, 0, 0, 0.6);
+  border: 1.5px solid rgba(201, 165, 90, 0.58);
+  box-shadow: -4px 7px 14px rgba(0, 0, 0, 0.56);
   transition: transform 220ms var(--ease-ui);
   transform: perspective(420px) rotateY(-14deg);
+  overflow: visible;
 }
 .group:hover .mini-book {
   transform: perspective(420px) rotateY(-24deg) translateY(-2px);
@@ -111,8 +112,8 @@ body {
   left: 6px;
   top: 0;
   bottom: 0;
-  width: 3px;
-  background: linear-gradient(90deg, rgba(0, 0, 0, 0.4), rgba(212, 175, 99, 0.25));
+  width: 2px;
+  background: rgba(255, 255, 255, 0.12);
 }
 .mini-book::after {
   content: '';
@@ -122,12 +123,12 @@ body {
   bottom: 4px;
   width: 5px;
   border-radius: 0 3px 3px 0;
-  background: repeating-linear-gradient(90deg, #b59f74, #8c764e 1.5px, #cbb68c 3px);
+  background: repeating-linear-gradient(90deg, #b29c70, #8a744d 1.5px, #cbb78c 3px);
 }
 
-/* ===== 60FPS ZERO-LAG CLASSIC ANTIQUE 3D FLIPBOOK (PC + MOBILE) ===== */
+/* ===== 60FPS ZERO-LAG 3D FLIPBOOK (PC + MOBILE) ===== */
 .book-stage-bg {
-  background: radial-gradient(ellipse 68% 56% at 50% 48%, #211811 0%, #0d1624 58%, #050c17 100%);
+  background: radial-gradient(ellipse 68% 58% at 50% 48%, #0e2442 0%, #061121 55%, #040b16 100%);
 }
 
 .zoom-viewport {
@@ -153,13 +154,13 @@ body {
   transform: translate3d(25%, 0, 0);
 }
 
-/* Antique dark walnut leather hardcover rim */
+/* Aged brown leather outer binding rim */
 .hardcover-board-rim {
   position: absolute;
   inset: -6px -9px -6px -9px;
   border-radius: 8px;
-  background: linear-gradient(90deg, #211108 0%, #371e10 47%, #140904 50%, #371e10 53%, #211108 100%);
-  border: 1.5px solid rgba(212, 175, 99, 0.48);
+  background: linear-gradient(90deg, #211209 0%, #371e10 47%, #140a05 50%, #371e10 53%, #211209 100%);
+  border: 1.5px solid rgba(201, 165, 90, 0.45);
   pointer-events: none;
   opacity: 0;
   transition: opacity 280ms ease;
@@ -168,7 +169,7 @@ body {
   opacity: 1;
 }
 
-/* Aged weathered dull paper stacks */
+/* Aged dull paper stacks */
 .paper-stack-left,
 .paper-stack-right {
   position: absolute;
@@ -204,8 +205,8 @@ body {
   width: 8px;
   border-radius: 0 4px 4px 0;
   background: repeating-linear-gradient(90deg, #917950 0px, #cbb68a 1.5px, #aa9469 3px);
-  border-top: 1px solid rgba(212, 175, 99, 0.38);
-  border-bottom: 1px solid rgba(212, 175, 99, 0.38);
+  border-top: 1px solid rgba(201, 165, 90, 0.35);
+  border-bottom: 1px solid rgba(201, 165, 90, 0.35);
   border-right: 1px solid #2b170c;
   pointer-events: none;
   opacity: 1;
@@ -227,7 +228,6 @@ body {
   -webkit-touch-callout: none;
 }
 
-/* Isolate StPageFlip 60fps DOM mutations from full-page layout reflow */
 .flipbook-container .stf__parent {
   contain: layout size style;
   touch-action: none;
@@ -240,7 +240,6 @@ body {
   transform: translateZ(0);
 }
 
-/* ZERO inset box-shadow on flipping pages for locked 60fps on PC & Mobile! */
 .book-page {
   background-color: var(--paper-bg);
   color: var(--ink-body);
@@ -257,13 +256,13 @@ body {
   pointer-events: none !important;
 }
 
-/* Classic Antique Mahogany Leather Cover — Identical on PC & Mobile */
+/* Weathered Old Leather Hardcover — Identical Pre-Baked Texture on PC & Mobile */
 .book-page.cover-front-page,
 .book-page.cover-back-page {
-  background-color: #311a0e !important;
-  color: #f3dfb0;
+  background-color: #362012 !important;
+  color: #edd8aa;
   padding: 0;
-  border: 1.5px solid rgba(212, 175, 99, 0.7);
+  border: 1.5px solid rgba(201, 165, 90, 0.6);
 }
 .book-page.cover-front-page {
   border-radius: 3px 8px 8px 3px;
@@ -277,6 +276,8 @@ body {
   width: 100%;
   height: 100%;
   contain: layout paint style;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
 }
 .cover-surface.front {
   padding: 20px 20px 20px 30px;
@@ -284,57 +285,30 @@ body {
 .cover-surface.back {
   padding: 20px 30px 20px 20px;
 }
-/* Classic ribbed leather spine groove */
-.cover-surface.front::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 26px;
-  background: linear-gradient(
-    90deg,
-    rgba(12, 5, 2, 0.72) 0%,
-    rgba(24, 11, 5, 0.35) 52%,
-    rgba(212, 175, 99, 0.16) 62%,
-    rgba(18, 8, 3, 0.45) 74%,
-    transparent 100%
-  );
-  pointer-events: none;
-}
-.cover-surface.back::before {
-  content: '';
-  position: absolute;
-  right: 0;
-  top: 0;
-  bottom: 0;
-  width: 26px;
-  background: linear-gradient(
-    270deg,
-    rgba(12, 5, 2, 0.72) 0%,
-    rgba(24, 11, 5, 0.35) 52%,
-    rgba(212, 175, 99, 0.16) 62%,
-    rgba(18, 8, 3, 0.45) 74%,
-    transparent 100%
-  );
-  pointer-events: none;
+
+/* Real generated weathered pebble leather textures */
+.book-page.cover-front-page,
+.cover-surface.front.cover-theme-classic,
+.cover-theme-classic {
+  background-color: #362012 !important;
+  background-image: url('/textures/old-leather-front.png') !important;
+  background-size: 100% 100% !important;
+  background-repeat: no-repeat !important;
 }
 
-/* Single Classic Antique Leather Theme — 100% identical on PC & Mobile */
-.book-page.cover-theme-classic,
-.cover-surface.cover-theme-classic,
-.cover-theme-classic {
-  background-color: #311a0e !important;
-  background-image:
-    radial-gradient(circle at 55% 42%, rgba(122, 74, 38, 0.28) 0%, transparent 65%),
-    linear-gradient(155deg, #4b2b18 0%, #311a0e 52%, #1d0e06 100%) !important;
+.book-page.cover-back-page,
+.cover-surface.back.cover-theme-classic {
+  background-color: #362012 !important;
+  background-image: url('/textures/old-leather-back.png') !important;
+  background-size: 100% 100% !important;
+  background-repeat: no-repeat !important;
 }
 
 .book-page.endpaper-page {
   background-color: #211209 !important;
   background-image:
     radial-gradient(circle at 50% 50%, rgba(92, 55, 28, 0.24) 0%, transparent 72%),
-    linear-gradient(135deg, #2d180d 0%, #190d06 100%) !important;
+    linear-gradient(135deg, #2b170c 0%, #170c06 100%) !important;
   color: #b79c68;
   padding: 20px;
 }
@@ -343,8 +317,8 @@ body {
   position: relative;
   height: 100%;
   width: 100%;
-  border: 1.5px solid rgba(212, 175, 99, 0.62);
-  border-radius: 6px;
+  border: 1.5px solid rgba(201, 165, 90, 0.56);
+  border-radius: 5px;
   padding: 22px 14px;
   display: flex;
   flex-direction: column;
@@ -356,12 +330,12 @@ body {
   content: '';
   position: absolute;
   inset: 6px;
-  border: 1px solid rgba(212, 175, 99, 0.28);
-  border-radius: 4px;
+  border: 1px solid rgba(201, 165, 90, 0.24);
+  border-radius: 3px;
   pointer-events: none;
 }
 
-/* Dull Aged Classic Parchment / "Kertas Kusam Jaman Dulu" */
+/* Pre-Baked Aged Stained/Kusam Paper Texture — Genuine Paper Grain + Foxing Spots (60fps GPU cached!) */
 .paper-inner {
   height: 100%;
   width: 100%;
@@ -370,79 +344,30 @@ body {
   flex-direction: column;
   font-family: 'EB Garamond', Georgia, serif;
   background-color: var(--paper-bg);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
   color: var(--ink-body);
   position: relative;
   contain: layout paint style;
 }
 
 .book-page.--left .paper-inner {
-  background-image:
-    linear-gradient(
-      180deg,
-      rgba(104, 78, 42, 0.19) 0%,
-      transparent 7%,
-      transparent 92%,
-      rgba(96, 70, 36, 0.22) 100%
-    ),
-    radial-gradient(ellipse 85% 75% at 45% 48%, rgba(232, 217, 181, 0.35) 0%, rgba(154, 126, 80, 0.18) 100%),
-    linear-gradient(
-      90deg,
-      #baa275 0%,
-      #d6c39a 5%,
-      #dfd0aa 36%,
-      #d8c69d 74%,
-      #bea678 93%,
-      #9a8053 100%
-    );
+  background-image: url('/textures/old-paper-left.png');
 }
 
 .book-page.--right .paper-inner {
-  background-image:
-    linear-gradient(
-      180deg,
-      rgba(104, 78, 42, 0.19) 0%,
-      transparent 7%,
-      transparent 92%,
-      rgba(96, 70, 36, 0.22) 100%
-    ),
-    radial-gradient(ellipse 85% 75% at 55% 48%, rgba(232, 217, 181, 0.35) 0%, rgba(154, 126, 80, 0.18) 100%),
-    linear-gradient(
-      90deg,
-      #9a8053 0%,
-      #bea678 7%,
-      #d8c69d 26%,
-      #dfd0aa 64%,
-      #d6c39a 95%,
-      #baa275 100%
-    );
+  background-image: url('/textures/old-paper-right.png');
 }
 
-/* Portrait (mobile single page) fallback when neither --left nor --right is applied */
 .book-page:not(.--left):not(.--right) .paper-inner {
-  background-image:
-    linear-gradient(
-      180deg,
-      rgba(104, 78, 42, 0.2) 0%,
-      transparent 7%,
-      transparent 92%,
-      rgba(96, 70, 36, 0.22) 100%
-    ),
-    radial-gradient(ellipse 85% 75% at 50% 48%, rgba(232, 217, 181, 0.35) 0%, rgba(154, 126, 80, 0.18) 100%),
-    linear-gradient(
-      90deg,
-      #a88e5e 0%,
-      #d4c094 8%,
-      #dfd0aa 52%,
-      #d4c094 94%,
-      #bfa77a 100%
-    );
+  background-image: url('/textures/old-paper-portrait.png');
 }
 
 /* Side Drawers */
 .drawer-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(5, 8, 15, 0.74);
+  background: rgba(3, 10, 22, 0.72);
   z-index: 9990;
   opacity: 0;
   visibility: hidden;
@@ -462,8 +387,8 @@ body {
   width: min(400px, 92vw);
   height: 100vh;
   height: 100dvh;
-  background: #140e0a;
-  border-left: 1px solid rgba(212, 175, 99, 0.3);
+  background: #09182e;
+  border-left: 1px solid rgba(56, 189, 248, 0.28);
   box-shadow: none;
   z-index: 9999;
   opacity: 0;
@@ -479,7 +404,7 @@ body {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
-  box-shadow: -16px 0 44px rgba(0, 0, 0, 0.75);
+  box-shadow: -16px 0 44px rgba(0, 0, 0, 0.7);
   transform: translate3d(0, 0, 0);
   transition: transform 220ms var(--ease-ui), opacity 180ms ease, visibility 0s linear 0s;
 }
@@ -489,13 +414,13 @@ body {
   overflow-x: hidden;
   flex: 1;
   scrollbar-width: thin;
-  scrollbar-color: rgba(212, 175, 99, 0.38) transparent;
+  scrollbar-color: rgba(56, 189, 248, 0.35) transparent;
 }
 .drawer-body::-webkit-scrollbar {
   width: 6px;
 }
 .drawer-body::-webkit-scrollbar-thumb {
-  background: rgba(212, 175, 99, 0.35);
+  background: rgba(56, 189, 248, 0.32);
   border-radius: 99px;
 }
 

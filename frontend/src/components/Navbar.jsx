@@ -10,11 +10,11 @@ export default function Navbar({ onQuickSearch }) {
     location.pathname.startsWith('/buku') || location.pathname.startsWith('/rules');
 
   return (
-    <header className="sticky top-0 z-50 bg-[#061121]/95 border-b border-amber-500/18">
+    <header className="sticky top-0 z-50 bg-[#061121]/95 border-b border-sky-400/15">
       {/* Top Row: Branding Left + Desktop Nav / Mobile Search Right */}
       <div className="max-w-[1220px] mx-auto px-3.5 sm:px-5 py-2.5 sm:py-3 flex items-center justify-between gap-3">
         <Link to="/" className="flex items-center gap-2.5 sm:gap-3 group cursor-pointer min-w-0">
-          <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl overflow-hidden border border-amber-400/45 shadow-[0_0_14px_rgba(212,175,99,0.2)] transition-transform duration-200 group-hover:scale-105 bg-[#0c2344] shrink-0">
+          <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl overflow-hidden border border-sky-400/45 shadow-[0_0_14px_rgba(56,189,248,0.2)] transition-transform duration-200 group-hover:scale-105 bg-[#0c2344] shrink-0">
             <img
               src="/logo-nirr.jpg"
               alt="Logo Resmi NIRR"
@@ -25,26 +25,26 @@ export default function Navbar({ onQuickSearch }) {
             <div className="text-base sm:text-xl font-extrabold tracking-wider leading-none text-white">
               NIRR
             </div>
-            <div className="text-[8.5px] sm:text-[10px] font-semibold tracking-[0.07em] sm:tracking-[0.09em] text-amber-200/75 uppercase mt-0.5 truncate">
-              Rules Nusantara • NIRR
+            <div className="text-[8.5px] sm:text-[10px] font-semibold tracking-[0.07em] sm:tracking-[0.09em] text-slate-400 uppercase mt-0.5 truncate">
+              Nusantara Indonesia Roblox Roleplay
             </div>
           </div>
         </Link>
 
-        {/* Desktop Nav Links (md+) — Beranda & Rules Nusantara */}
+        {/* Desktop Nav Links (md+) */}
         <nav className="hidden md:flex items-center gap-2 shrink-0" aria-label="Navigasi Utama">
           <Link
             to="/"
             className={`relative inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all duration-150 active:scale-95 ${
               isHome
                 ? 'text-white'
-                : 'text-slate-300 hover:text-white hover:bg-amber-400/10'
+                : 'text-slate-300 hover:text-white hover:bg-sky-400/10'
             }`}
           >
             <Home className="w-4 h-4" />
             Beranda
             {isHome && (
-              <span className="absolute left-3 right-3 bottom-0.5 h-[2.5px] rounded-full bg-gradient-to-r from-[#d4af63] to-[#f0d590] shadow-[0_0_10px_rgba(212,175,99,0.65)]" />
+              <span className="absolute left-3 right-3 bottom-0.5 h-[2.5px] rounded-full bg-gradient-to-r from-sky-400 to-blue-600 shadow-[0_0_10px_rgba(56,189,248,0.7)]" />
             )}
           </Link>
 
@@ -53,13 +53,13 @@ export default function Navbar({ onQuickSearch }) {
             className={`relative inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all duration-150 active:scale-95 ${
               isBook
                 ? 'text-white'
-                : 'text-slate-300 hover:text-white hover:bg-amber-400/10'
+                : 'text-slate-300 hover:text-white hover:bg-sky-400/10'
             }`}
           >
             <BookOpen className="w-4 h-4" />
             Rules Nusantara
             {isBook && (
-              <span className="absolute left-3 right-3 bottom-0.5 h-[2.5px] rounded-full bg-gradient-to-r from-[#d4af63] to-[#f0d590] shadow-[0_0_10px_rgba(212,175,99,0.65)]" />
+              <span className="absolute left-3 right-3 bottom-0.5 h-[2.5px] rounded-full bg-gradient-to-r from-sky-400 to-blue-600 shadow-[0_0_10px_rgba(56,189,248,0.7)]" />
             )}
           </Link>
 
@@ -68,7 +68,7 @@ export default function Navbar({ onQuickSearch }) {
               type="button"
               onClick={onQuickSearch}
               aria-label="Cari di Rules Nusantara"
-              className="w-10 h-10 ml-1 rounded-xl border border-amber-400/20 bg-[#0f223f]/80 text-slate-200 hover:text-white hover:border-amber-400/50 hover:bg-amber-400/15 inline-flex items-center justify-center transition-all duration-150 active:scale-95 cursor-pointer"
+              className="w-10 h-10 ml-1 rounded-xl border border-sky-400/20 bg-[#0f223f]/80 text-slate-200 hover:text-white hover:border-sky-400/50 hover:bg-sky-400/15 inline-flex items-center justify-center transition-all duration-150 active:scale-95 cursor-pointer"
             >
               <Search className="w-4 h-4" />
             </button>
@@ -81,7 +81,7 @@ export default function Navbar({ onQuickSearch }) {
             type="button"
             onClick={onQuickSearch}
             aria-label="Cari di Rules Nusantara"
-            className="md:hidden w-10 h-10 rounded-xl border border-amber-400/20 bg-[#0f223f]/80 text-slate-200 hover:text-white inline-flex items-center justify-center active:scale-95 shrink-0 cursor-pointer"
+            className="md:hidden w-10 h-10 rounded-xl border border-sky-400/20 bg-[#0f223f]/80 text-slate-200 hover:text-white inline-flex items-center justify-center active:scale-95 shrink-0 cursor-pointer"
           >
             <Search className="w-4 h-4" />
           </button>
@@ -89,7 +89,7 @@ export default function Navbar({ onQuickSearch }) {
       </div>
 
       {/* Mobile Sub-Nav Tab Bar — Clean 2-col grid, ZERO overflow */}
-      <div className="md:hidden border-t border-amber-400/12 bg-[#081529]/95">
+      <div className="md:hidden border-t border-sky-400/12 bg-[#081529]/95">
         <nav className="grid grid-cols-2" aria-label="Navigasi Mobile">
           <Link
             to="/"
@@ -100,7 +100,7 @@ export default function Navbar({ onQuickSearch }) {
             <Home className="w-4 h-4" />
             Beranda
             {isHome && (
-              <span className="absolute left-4 right-4 bottom-0 h-[2.5px] rounded-full bg-gradient-to-r from-[#d4af63] to-[#f0d590]" />
+              <span className="absolute left-4 right-4 bottom-0 h-[2.5px] rounded-full bg-gradient-to-r from-sky-400 to-blue-600" />
             )}
           </Link>
 
@@ -113,7 +113,7 @@ export default function Navbar({ onQuickSearch }) {
             <BookOpen className="w-4 h-4" />
             Rules Nusantara
             {isBook && (
-              <span className="absolute left-4 right-4 bottom-0 h-[2.5px] rounded-full bg-gradient-to-r from-[#d4af63] to-[#f0d590]" />
+              <span className="absolute left-4 right-4 bottom-0 h-[2.5px] rounded-full bg-gradient-to-r from-sky-400 to-blue-600" />
             )}
           </Link>
         </nav>

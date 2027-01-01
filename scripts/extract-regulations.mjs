@@ -162,18 +162,11 @@ function parseLinesToBlocks(lines) {
       let text = line.replace(/^[o○●•]\s+/, '• ');
       while (
         i + 1 < working.length &&
-        !/^(\(\d+\)|\d+\.|[a-zA-Z]\.|[o○●•\-]\s+|BAB\s+|Pasal\s+\d+|Ketentuan Khusus|DITETAPKAN OLEH|FOUNDER|NUSANTARA|Menjaga Persatuan)/i.test(
+        !/^(\(\d+\)|\d+\.|[a-zA-Z]\.|[o○●•\-]\s+|BAB\s+|Pasal\s+\d+|Ketentuan Khusus|DITETAPKAN OLEH|FOUNDER|NUSANTARA INDONESIA|NUSANTARA EMAS|Menjaga Persatuan)/i.test(
           working[i + 1]
         ) &&
         !/^[_─—-]{3,}$/.test(working[i + 1])
       ) {
-        if (
-          working[i + 1].length < 40 &&
-          working[i + 1] === working[i + 1].toUpperCase() &&
-          /[A-Z]{3,}/.test(working[i + 1])
-        ) {
-          break;
-        }
         i++;
         text += ' ' + working[i].trim();
       }
@@ -186,13 +179,12 @@ function parseLinesToBlocks(lines) {
     let para = line;
     while (
       i + 1 < working.length &&
-      !/^(\(\d+\)|\d+\.|[a-zA-Z]\.|[o○●•\-]\s+|BAB\s+|Pasal\s+\d+|Ketentuan Khusus|DITETAPKAN OLEH|FOUNDER|NUSANTARA|Menjaga Persatuan)/i.test(
+      !/^(\(\d+\)|\d+\.|[a-zA-Z]\.|[o○●•\-]\s+|BAB\s+|Pasal\s+\d+|Ketentuan Khusus|DITETAPKAN OLEH|FOUNDER|NUSANTARA INDONESIA|NUSANTARA EMAS|Menjaga Persatuan)/i.test(
         working[i + 1]
       ) &&
       !/^[_─—-]{3,}$/.test(working[i + 1])
     ) {
       const next = working[i + 1].trim();
-      if (next.length < 42 && next === next.toUpperCase() && /[A-Z]{4,}/.test(next)) break;
       if (para.endsWith(':') && para.length < 75) break;
       i++;
       para += ' ' + next;

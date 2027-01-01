@@ -60,12 +60,12 @@ function renderLegalBlocks(blocks = []) {
   return blocks.map((b, idx) => {
     if (b.type === 'bab') {
       return (
-        <div key={idx} className="text-center mt-2 mb-1.5 border-y border-[#5c4327]/25 py-1">
-          <div className="font-['Cormorant_Garamond',Georgia,serif] text-[16px] font-bold text-[#24160c] tracking-[0.08em]">
+        <div key={idx} className="text-center mt-2 mb-1.5 border-y border-[#4a351e]/28 py-1">
+          <div className="font-['Cormorant_Garamond',Georgia,serif] text-[16px] font-bold text-[#22150b] tracking-[0.07em]">
             {b.text}
           </div>
           {b.subtitle && (
-            <div className="text-[11.5px] font-bold text-[#6e2412] uppercase tracking-wide leading-snug">
+            <div className="text-[11.5px] font-bold text-[#632010] uppercase tracking-wide leading-snug">
               {b.subtitle}
             </div>
           )}
@@ -74,7 +74,7 @@ function renderLegalBlocks(blocks = []) {
     }
     if (b.type === 'pasal') {
       return (
-        <div key={idx} className="text-[13px] font-bold text-[#24160c] mt-2 mb-0.5 leading-snug">
+        <div key={idx} className="text-[13px] font-bold text-[#22150b] mt-2 mb-0.5 leading-snug">
           {b.text}
         </div>
       );
@@ -83,7 +83,7 @@ function renderLegalBlocks(blocks = []) {
       return (
         <div
           key={idx}
-          className="text-center font-semibold text-[#2b1b0e] text-[12px] tracking-wide leading-snug mt-1"
+          className="text-center font-semibold text-[#29190c] text-[12px] tracking-wide leading-snug mt-1"
         >
           {b.text}
         </div>
@@ -91,13 +91,13 @@ function renderLegalBlocks(blocks = []) {
     }
     if (b.type === 'item') {
       return (
-        <p key={idx} className="text-[12.8px] leading-[1.45] text-[#342214] text-justify pl-2.5 mb-1">
+        <p key={idx} className="text-[12.8px] leading-[1.45] text-[#2e1e11] text-justify pl-2.5 mb-1">
           {b.text}
         </p>
       );
     }
     return (
-      <p key={idx} className="text-[13px] leading-[1.48] text-[#342214] text-justify mb-1.5">
+      <p key={idx} className="text-[13px] leading-[1.48] text-[#2e1e11] text-justify mb-1.5">
         {b.text}
       </p>
     );
@@ -127,30 +127,30 @@ const BookPagesTemplate = memo(function BookPagesTemplate({
             >
               <div className="cover-surface front cover-theme-classic">
                 <div className="cover-frame">
-                  <div className="font-mono text-[9px] tracking-[0.22em] text-[#d4af63] uppercase">
-                    Kitab Peraturan Resmi
+                  <div className="font-mono text-[9px] tracking-[0.2em] text-[#cbb07a]/90 uppercase">
+                    Peraturan Resmi
                   </div>
 
                   <div className="flex flex-col items-center">
-                    <div className="w-[76px] h-[76px] sm:w-[86px] sm:h-[86px] rounded-[18px] p-1 bg-gradient-to-br from-[#d4af63]/80 via-[#9d7536]/60 to-[#5c3e18]/75 mx-auto mb-4 shadow-[0_6px_18px_rgba(0,0,0,0.5)]">
+                    <div className="w-[76px] h-[76px] sm:w-[84px] sm:h-[84px] rounded-[18px] p-1 bg-gradient-to-br from-[#c9a55a]/75 via-[#8d6a31]/60 to-[#4a3214]/75 mx-auto mb-4 shadow-[0_6px_18px_rgba(0,0,0,0.55)]">
                       <img
                         src="/logo-nirr.jpg"
                         alt="Lambang NIRR"
-                        className="w-full h-full object-cover rounded-[14px] block sepia-[.18]"
+                        className="w-full h-full object-cover rounded-[14px] block sepia-[.22] contrast-[.95]"
                       />
                     </div>
-                    <div className="w-[54px] h-[1px] bg-gradient-to-r from-transparent via-[#d4af63] to-transparent mb-3" />
-                    <h1 className="font-['Cormorant_Garamond',Georgia,serif] text-[30px] sm:text-[34px] font-bold tracking-[0.07em] leading-[1.08] text-[#f4e2b8] uppercase drop-shadow-[0_2px_8px_rgba(0,0,0,0.65)]">
+                    <div className="w-[54px] h-[1px] bg-gradient-to-r from-transparent via-[#c9a55a]/85 to-transparent mb-3" />
+                    <h1 className="font-['Cormorant_Garamond',Georgia,serif] text-[29px] sm:text-[33px] font-bold tracking-[0.06em] leading-[1.08] text-[#ecd7a8] uppercase drop-shadow-[0_2px_6px_rgba(0,0,0,0.7)]">
                       RULES NUSANTARA
                     </h1>
-                    <div className="w-[54px] h-[1px] bg-gradient-to-r from-transparent via-[#d4af63] to-transparent mt-3" />
+                    <div className="w-[54px] h-[1px] bg-gradient-to-r from-transparent via-[#c9a55a]/85 to-transparent mt-3" />
                   </div>
 
                   <div>
-                    <div className="text-[9.5px] text-[#e5cfa0] tracking-[0.14em] uppercase font-semibold">
+                    <div className="text-[9.5px] text-[#d6be8c] tracking-[0.14em] uppercase font-semibold">
                       Nusantara Indonesia Roblox Roleplay
                     </div>
-                    <div className="mt-2 text-[10.5px] text-[#d4af63]/85 italic font-serif">
+                    <div className="mt-2 text-[10.5px] text-[#c9a55a]/80 italic font-serif">
                       {isMobile
                         ? 'Geser atau ketuk untuk membuka →'
                         : 'Tarik pojok sampul atau klik untuk membuka →'}
@@ -165,14 +165,14 @@ const BookPagesTemplate = memo(function BookPagesTemplate({
         if (pg.kind === 'endpaper-front') {
           return (
             <div key="endpaper-front" className="book-page endpaper-page" data-density="soft">
-              <div className="h-full w-full border border-[#d4af63]/35 rounded flex flex-col items-center justify-center text-center p-6">
-                <div className="w-[96px] h-[96px] rounded-3xl overflow-hidden opacity-25 mb-4 border border-[#d4af63]/45">
-                  <img src="/logo-nirr.jpg" alt="" className="w-full h-full object-cover sepia-[.4]" />
+              <div className="h-full w-full border border-[#c9a55a]/30 rounded flex flex-col items-center justify-center text-center p-6">
+                <div className="w-[92px] h-[92px] rounded-3xl overflow-hidden opacity-25 mb-4 border border-[#c9a55a]/40">
+                  <img src="/logo-nirr.jpg" alt="" className="w-full h-full object-cover sepia-[.45]" />
                 </div>
-                <div className="font-['Cormorant_Garamond',Georgia,serif] text-[17px] font-bold tracking-[0.12em] text-[#d4af63]/85 uppercase">
+                <div className="font-['Cormorant_Garamond',Georgia,serif] text-[17px] font-bold tracking-[0.12em] text-[#cbb07a]/85 uppercase">
                   Rules Nusantara
                 </div>
-                <div className="font-mono text-[9.5px] text-[#b79c68]/75 mt-2 tracking-[0.14em]">
+                <div className="font-mono text-[9.5px] text-[#a78d5b]/75 mt-2 tracking-[0.14em]">
                   NUSANTARA INDONESIA ROBLOX ROLEPLAY
                 </div>
               </div>
@@ -184,21 +184,21 @@ const BookPagesTemplate = memo(function BookPagesTemplate({
           return (
             <div key="muka-surat" className="book-page" data-density="soft">
               <div className="paper-inner">
-                <div className="h-full border-2 border-double border-[#5a4124]/40 rounded p-4 flex flex-col items-center justify-center text-center">
-                  <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl overflow-hidden border border-[#5a4124]/35 mb-3">
-                    <img src="/logo-nirr.jpg" alt="NIRR" className="w-full h-full object-cover sepia-[.25]" />
+                <div className="h-full border-2 border-double border-[#4a351e]/42 rounded p-4 flex flex-col items-center justify-center text-center">
+                  <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl overflow-hidden border border-[#4a351e]/35 mb-3">
+                    <img src="/logo-nirr.jpg" alt="NIRR" className="w-full h-full object-cover sepia-[.3]" />
                   </div>
-                  <div className="font-sans text-[9px] font-bold tracking-[0.18em] text-[#6e2412] mb-1.5 uppercase">
-                    Lembar Judul Resmi
+                  <div className="font-sans text-[9px] font-bold tracking-[0.18em] text-[#632010] mb-1.5 uppercase">
+                    Peraturan Resmi Komunitas
                   </div>
-                  <div className="font-['Cormorant_Garamond',Georgia,serif] text-[22px] sm:text-[24px] font-bold text-[#24160c] tracking-wide leading-tight mb-1">
+                  <div className="font-['Cormorant_Garamond',Georgia,serif] text-[22px] sm:text-[24px] font-bold text-[#22150b] tracking-wide leading-tight mb-1">
                     RULES NUSANTARA
                   </div>
-                  <div className="font-serif text-[12.5px] font-semibold text-[#4a341f]">
+                  <div className="font-serif text-[12.5px] font-semibold text-[#412d1a]">
                     Nusantara Indonesia Roblox Roleplay (NIRR)
                   </div>
-                  <div className="w-24 h-[1.5px] bg-[#5a4124]/40 my-3" />
-                  <div className="font-serif text-[12px] text-[#3d2917] leading-relaxed">
+                  <div className="w-24 h-[1.5px] bg-[#4a351e]/40 my-3" />
+                  <div className="font-serif text-[12px] text-[#322114] leading-relaxed">
                     <strong>Ditetapkan oleh:</strong>
                     <br />
                     {regulation.enactedBy}
@@ -224,12 +224,12 @@ const BookPagesTemplate = memo(function BookPagesTemplate({
           return (
             <div key="toc" className="book-page" data-density="soft">
               <div className="paper-inner">
-                <div className="flex justify-between items-center font-sans text-[8.5px] font-bold tracking-[0.12em] uppercase text-[#664e36] pb-1.5 border-b border-[#5a4124]/25 mb-2">
+                <div className="flex justify-between items-center font-sans text-[8.5px] font-bold tracking-[0.12em] uppercase text-[#5c4630] pb-1.5 border-b border-[#4a351e]/28 mb-2">
                   <span>Rules Nusantara</span>
                   <span>Daftar Isi</span>
                 </div>
                 <div className="flex-1 overflow-hidden">
-                  <div className="font-['Cormorant_Garamond',Georgia,serif] text-center text-[16px] font-bold text-[#24160c] tracking-[0.1em] mb-1.5 uppercase">
+                  <div className="font-['Cormorant_Garamond',Georgia,serif] text-center text-[16px] font-bold text-[#22150b] tracking-[0.1em] mb-1.5 uppercase">
                     Daftar Isi
                   </div>
                   <ul className="space-y-[2px]">
@@ -237,19 +237,19 @@ const BookPagesTemplate = memo(function BookPagesTemplate({
                       <li
                         key={idx}
                         data-toc-jump={isMobile ? entry.page - 1 : entry.page}
-                        className="flex justify-between items-baseline gap-2 py-[2.5px] px-1 rounded border-b border-dotted border-[#5a4124]/22 text-[11px] sm:text-[11.5px] text-[#2c1c0f] hover:bg-[#8c6b3f]/15 hover:text-[#6e2412] cursor-pointer"
+                        className="flex justify-between items-baseline gap-2 py-[2.5px] px-1 rounded border-b border-dotted border-[#4a351e]/25 text-[11px] sm:text-[11.5px] text-[#28190d] hover:bg-[#735631]/15 hover:text-[#632010] cursor-pointer"
                       >
                         <span className="truncate font-medium">{entry.label}</span>
-                        <span className="font-mono text-[9.5px] text-[#5e462d] shrink-0">
+                        <span className="font-mono text-[9.5px] text-[#523d28] shrink-0">
                           Hal. {isMobile ? entry.page - 1 : entry.page}
                         </span>
                       </li>
                     ))}
                   </ul>
                 </div>
-                <div className="mt-1.5 pt-1.5 border-t border-[#5a4124]/18 flex justify-between font-mono text-[9.5px] text-[#664e36]">
+                <div className="mt-1.5 pt-1.5 border-t border-[#4a351e]/20 flex justify-between font-mono text-[9.5px] text-[#5c4630]">
                   <span>Hal. {pg.pageNum}</span>
-                  <span>Kitab Rules NIRR</span>
+                  <span>Rules Nusantara NIRR</span>
                 </div>
               </div>
             </div>
@@ -259,11 +259,11 @@ const BookPagesTemplate = memo(function BookPagesTemplate({
         if (pg.kind === 'endpaper-back') {
           return (
             <div key="endpaper-back" className="book-page endpaper-page" data-density="soft">
-              <div className="h-full w-full border border-[#d4af63]/35 rounded flex flex-col items-center justify-center text-center p-6">
-                <div className="font-['Cormorant_Garamond',Georgia,serif] text-[16px] font-bold tracking-[0.1em] text-[#d4af63]/85 uppercase">
-                  Akhir Kitab Peraturan
+              <div className="h-full w-full border border-[#c9a55a]/30 rounded flex flex-col items-center justify-center text-center p-6">
+                <div className="font-['Cormorant_Garamond',Georgia,serif] text-[16px] font-bold tracking-[0.1em] text-[#cbb07a]/85 uppercase">
+                  Akhir Dokumen
                 </div>
-                <div className="font-mono text-[9.5px] text-[#b79c68]/75 mt-2 tracking-[0.12em]">
+                <div className="font-mono text-[9.5px] text-[#a78d5b]/75 mt-2 tracking-[0.12em]">
                   RULES NUSANTARA • NIRR
                 </div>
               </div>
@@ -280,21 +280,21 @@ const BookPagesTemplate = memo(function BookPagesTemplate({
             >
               <div className="cover-surface back cover-theme-classic">
                 <div className="cover-frame justify-center gap-4">
-                  <div className="w-[70px] h-[70px] rounded-[16px] p-1 bg-gradient-to-br from-[#d4af63]/80 to-[#6e4c1d]/65">
+                  <div className="w-[70px] h-[70px] rounded-[16px] p-1 bg-gradient-to-br from-[#c9a55a]/75 to-[#5c3e18]/65">
                     <img
                       src="/logo-nirr.jpg"
                       alt="Segel Resmi NIRR"
-                      className="w-full h-full object-cover rounded-[12px] block sepia-[.18]"
+                      className="w-full h-full object-cover rounded-[12px] block sepia-[.22]"
                     />
                   </div>
-                  <div className="font-['Cormorant_Garamond',Georgia,serif] text-[24px] font-bold tracking-[0.06em] text-[#f4e2b8] uppercase">
+                  <div className="font-['Cormorant_Garamond',Georgia,serif] text-[23px] font-bold tracking-[0.06em] text-[#edd7a8] uppercase">
                     RULES NUSANTARA
                   </div>
-                  <div className="font-mono text-[10.5px] text-[#d4af63] tracking-wider">
+                  <div className="font-mono text-[10.5px] text-[#c9a55a] tracking-wider">
                     // Menjaga Persatuan &amp; Ketertiban
                   </div>
-                  <p className="text-[11.5px] text-[#d9c49e]/85 max-w-[230px] leading-relaxed font-serif italic">
-                    Kitab Peraturan Resmi Nusantara Indonesia Roblox Roleplay (NIRR).
+                  <p className="text-[11.5px] text-[#d6be8c]/85 max-w-[230px] leading-relaxed font-serif italic">
+                    Peraturan Resmi Komunitas Nusantara Indonesia Roblox Roleplay (NIRR).
                   </p>
                 </div>
               </div>
@@ -305,18 +305,18 @@ const BookPagesTemplate = memo(function BookPagesTemplate({
         return (
           <div key={`p-${pg.pageNum}`} className="book-page" data-density="soft">
             <div className="paper-inner">
-              <div className="flex justify-between items-center gap-2 font-sans text-[8.5px] font-bold tracking-[0.11em] uppercase text-[#664e36] pb-1.5 border-b border-[#5a4124]/25 mb-2">
+              <div className="flex justify-between items-center gap-2 font-sans text-[8.5px] font-bold tracking-[0.11em] uppercase text-[#5c4630] pb-1.5 border-b border-[#4a351e]/28 mb-2">
                 <span className="truncate">{pg.sectionTitle || 'Rules Nusantara'}</span>
                 <span className="shrink-0">NIRR</span>
               </div>
               <div className="flex-1 overflow-hidden">
                 {pg.isArchiveNote ? (
-                  <div className="h-full flex flex-col items-center justify-center text-center px-3 text-[#3d2917]">
-                    <div className="w-11 h-11 rounded-xl overflow-hidden border border-[#5a4124]/30 mb-3 opacity-80">
-                      <img src="/logo-nirr.jpg" alt="" className="w-full h-full object-cover sepia-[.25]" />
+                  <div className="h-full flex flex-col items-center justify-center text-center px-3 text-[#322114]">
+                    <div className="w-11 h-11 rounded-xl overflow-hidden border border-[#4a351e]/30 mb-3 opacity-80">
+                      <img src="/logo-nirr.jpg" alt="" className="w-full h-full object-cover sepia-[.28]" />
                     </div>
-                    <div className="font-['Cormorant_Garamond',Georgia,serif] font-bold text-[#24160c] text-[16px] uppercase tracking-wider mb-2">
-                      Catatan Arsip Klasik
+                    <div className="font-['Cormorant_Garamond',Georgia,serif] font-bold text-[#22150b] text-[16px] uppercase tracking-wider mb-2">
+                      Catatan Resmi
                     </div>
                     {renderLegalBlocks(pg.blocks)}
                   </div>
@@ -324,9 +324,9 @@ const BookPagesTemplate = memo(function BookPagesTemplate({
                   renderLegalBlocks(pg.blocks)
                 )}
               </div>
-              <div className="mt-1.5 pt-1.5 border-t border-[#5a4124]/18 flex justify-between font-mono text-[9.5px] text-[#664e36]">
+              <div className="mt-1.5 pt-1.5 border-t border-[#4a351e]/20 flex justify-between font-mono text-[9.5px] text-[#5c4630]">
                 <span>{pg.pageNum % 2 === 0 ? `Hal. ${pg.pageNum}` : 'Rules Nusantara'}</span>
-                <span>{pg.pageNum % 2 === 1 ? `Hal. ${pg.pageNum}` : 'Republik NIRR'}</span>
+                <span>{pg.pageNum % 2 === 1 ? `Hal. ${pg.pageNum}` : 'NIRR'}</span>
               </div>
             </div>
           </div>
@@ -369,7 +369,6 @@ export default function FlipBookViewer({ regulation, initialPage = 1, onPageStat
   const [bookSearch, setBookSearch] = useState('');
   const [pageInputValue, setPageInputValue] = useState('1');
 
-  // On Mobile single-page portrait mode, skip decorative endpapers so flipping Cover opens directly to Lembar Judul Resmi!
   const realPages = useMemo(() => {
     const list = [
       {
@@ -392,7 +391,7 @@ export default function FlipBookViewer({ regulation, initialPage = 1, onPageStat
     list.push({
       kind: 'muka-surat',
       pageNum: list.length + 1,
-      title: 'Lembar Judul Resmi',
+      title: 'Halaman Judul',
       searchStr: `${regulation.title} ${regulation.enactedBy} ${regulation.enactedDate}`
     });
 
@@ -422,7 +421,7 @@ export default function FlipBookViewer({ regulation, initialPage = 1, onPageStat
         kind: 'endpaper-back',
         pageNum: list.length + 1,
         title: 'Sampul Dalam Belakang',
-        searchStr: 'Akhir Kitab Peraturan'
+        searchStr: 'Akhir Dokumen'
       });
     }
 
@@ -535,7 +534,6 @@ export default function FlipBookViewer({ regulation, initialPage = 1, onPageStat
     pf.loadFromHTML(bookRoot.querySelectorAll('.book-page'));
     flipRef.current = pf;
 
-    // Unify Mobile touch physics & PC mouse physics + never abort an active flip animation:
     const ui = pf.getUI?.();
     if (ui && typeof ui.removeHandlers === 'function' && typeof ui.setHandlers === 'function') {
       ui.removeHandlers();
@@ -556,7 +554,7 @@ export default function FlipBookViewer({ regulation, initialPage = 1, onPageStat
             const pos = ui.getMousePos(e.clientX, e.clientY);
             holdStartMs = Date.now();
             ui.touchPoint = { point: pos, time: holdStartMs };
-            pf.startUserTouch(pos); // Synchronous 0ms fold — identical to PC cursor!
+            pf.startUserTouch(pos);
             if (!pf.getSettings().mobileScrollSupport && t.cancelable) {
               t.preventDefault();
             }
@@ -569,7 +567,6 @@ export default function FlipBookViewer({ regulation, initialPage = 1, onPageStat
             const pos = ui.getMousePos(e.clientX, e.clientY);
             const heldMs = Date.now() - holdStartMs;
             ui.touchPoint = null;
-            // If user held the paper without moving (>220ms), cancel accidental tap-flip on release!
             const cancelTapFlip = !pf.isUserMove && heldMs > 220;
             pf.userStop(pos, cancelTapFlip);
           }
@@ -742,7 +739,7 @@ export default function FlipBookViewer({ regulation, initialPage = 1, onPageStat
           onClick={flipPrev}
           disabled={atStart}
           aria-label="Halaman Sebelumnya"
-          className="hidden md:inline-flex w-12 h-12 rounded-full border border-[#d4af63]/38 bg-[#1a120c] text-[#f4e2b8] items-center justify-center cursor-pointer shrink-0 shadow-[0_8px_20px_rgba(0,0,0,0.45)] transition-all duration-150 hover:bg-[#2a1c12] hover:border-[#d4af63] hover:scale-105 active:scale-95 disabled:opacity-25 disabled:cursor-not-allowed z-20"
+          className="hidden md:inline-flex w-12 h-12 rounded-full border border-sky-400/35 bg-[#0b1d37] text-white items-center justify-center cursor-pointer shrink-0 shadow-[0_8px_20px_rgba(0,0,0,0.45)] transition-all duration-150 hover:bg-sky-400/20 hover:border-sky-400 hover:scale-105 active:scale-95 disabled:opacity-25 disabled:cursor-not-allowed z-20"
         >
           <ChevronLeft className="w-5 h-5" />
         </button>
@@ -774,7 +771,7 @@ export default function FlipBookViewer({ regulation, initialPage = 1, onPageStat
           onClick={flipNext}
           disabled={atEnd}
           aria-label="Halaman Berikutnya"
-          className="hidden md:inline-flex w-12 h-12 rounded-full border border-[#d4af63]/38 bg-[#1a120c] text-[#f4e2b8] items-center justify-center cursor-pointer shrink-0 shadow-[0_8px_20px_rgba(0,0,0,0.45)] transition-all duration-150 hover:bg-[#2a1c12] hover:border-[#d4af63] hover:scale-105 active:scale-95 disabled:opacity-25 disabled:cursor-not-allowed z-20"
+          className="hidden md:inline-flex w-12 h-12 rounded-full border border-sky-400/35 bg-[#0b1d37] text-white items-center justify-center cursor-pointer shrink-0 shadow-[0_8px_20px_rgba(0,0,0,0.45)] transition-all duration-150 hover:bg-sky-400/20 hover:border-sky-400 hover:scale-105 active:scale-95 disabled:opacity-25 disabled:cursor-not-allowed z-20"
         >
           <ChevronRight className="w-5 h-5" />
         </button>
@@ -786,7 +783,7 @@ export default function FlipBookViewer({ regulation, initialPage = 1, onPageStat
           type="button"
           onClick={flipPrev}
           disabled={atStart}
-          className="flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl bg-[#1c130d] border border-[#d4af63]/35 text-[#f4e2b8] text-sm font-semibold active:scale-95 transition-transform disabled:opacity-35"
+          className="flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl bg-[#0d213d] border border-sky-400/30 text-white text-sm font-semibold active:scale-95 transition-transform disabled:opacity-35"
         >
           <ChevronLeft className="w-4 h-4" />
           Sebelumnya
@@ -795,7 +792,7 @@ export default function FlipBookViewer({ regulation, initialPage = 1, onPageStat
           type="button"
           onClick={flipNext}
           disabled={atEnd}
-          className="flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl bg-gradient-to-r from-[#e5c57a] to-[#cfa34e] text-[#1c1007] text-sm font-bold active:scale-95 transition-transform disabled:opacity-35"
+          className="flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl bg-white text-[#061121] text-sm font-bold active:scale-95 transition-transform disabled:opacity-35"
         >
           Berikutnya
           <ChevronRight className="w-4 h-4" />
@@ -806,7 +803,7 @@ export default function FlipBookViewer({ regulation, initialPage = 1, onPageStat
       <div
         role="toolbar"
         aria-label="Kontrol Buku Interaktif"
-        className="mt-3 md:mt-4 inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-2xl bg-[#150f0b] border border-[#d4af63]/30 shadow-[0_12px_30px_rgba(0,0,0,0.5)] flex-wrap justify-center z-30 max-w-full"
+        className="mt-3 md:mt-4 inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-2xl bg-[#0a182e] border border-sky-400/25 shadow-[0_12px_30px_rgba(0,0,0,0.45)] flex-wrap justify-center z-30 max-w-full"
       >
         <button
           type="button"
@@ -814,7 +811,7 @@ export default function FlipBookViewer({ regulation, initialPage = 1, onPageStat
           disabled={atStart}
           title="Sampul Depan"
           aria-label="Sampul Depan"
-          className="w-9 h-9 rounded-lg text-amber-100/75 hover:text-[#f4e2b8] hover:bg-[#d4af63]/15 inline-flex items-center justify-center cursor-pointer transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+          className="w-9 h-9 rounded-lg text-slate-300 hover:text-white hover:bg-sky-400/15 inline-flex items-center justify-center cursor-pointer transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
         >
           <ChevronsLeft className="w-4 h-4" />
         </button>
@@ -824,12 +821,12 @@ export default function FlipBookViewer({ regulation, initialPage = 1, onPageStat
           disabled={atStart}
           title="Halaman Sebelumnya"
           aria-label="Halaman Sebelumnya"
-          className="hidden md:inline-flex w-9 h-9 rounded-lg text-amber-100/75 hover:text-[#f4e2b8] hover:bg-[#d4af63]/15 items-center justify-center cursor-pointer transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+          className="hidden md:inline-flex w-9 h-9 rounded-lg text-slate-300 hover:text-white hover:bg-sky-400/15 items-center justify-center cursor-pointer transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
         >
           <ChevronLeft className="w-4 h-4" />
         </button>
 
-        <div className="inline-flex items-center gap-1.5 font-mono text-xs text-amber-200/70 px-1">
+        <div className="inline-flex items-center gap-1.5 font-mono text-xs text-slate-400 px-1">
           <input
             id="book-page-input"
             name="bookPage"
@@ -846,7 +843,7 @@ export default function FlipBookViewer({ regulation, initialPage = 1, onPageStat
               }
             }}
             aria-label="Nomor Halaman"
-            className="w-11 py-1 px-1.5 rounded-lg bg-[#0d0805] border border-[#d4af63]/35 text-[#f4e2b8] text-center font-mono text-xs focus:outline-none focus:border-[#d4af63]"
+            className="w-11 py-1 px-1.5 rounded-lg bg-[#061121] border border-sky-400/30 text-white text-center font-mono text-xs focus:outline-none focus:border-sky-400"
           />
           <span>/ {realCount}</span>
         </div>
@@ -857,7 +854,7 @@ export default function FlipBookViewer({ regulation, initialPage = 1, onPageStat
           disabled={atEnd}
           title="Halaman Berikutnya"
           aria-label="Halaman Berikutnya"
-          className="hidden md:inline-flex w-9 h-9 rounded-lg text-amber-100/75 hover:text-[#f4e2b8] hover:bg-[#d4af63]/15 items-center justify-center cursor-pointer transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+          className="hidden md:inline-flex w-9 h-9 rounded-lg text-slate-300 hover:text-white hover:bg-sky-400/15 items-center justify-center cursor-pointer transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
         >
           <ChevronRight className="w-4 h-4" />
         </button>
@@ -867,12 +864,12 @@ export default function FlipBookViewer({ regulation, initialPage = 1, onPageStat
           disabled={atEnd}
           title="Sampul Belakang"
           aria-label="Sampul Belakang"
-          className="w-9 h-9 rounded-lg text-amber-100/75 hover:text-[#f4e2b8] hover:bg-[#d4af63]/15 inline-flex items-center justify-center cursor-pointer transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+          className="w-9 h-9 rounded-lg text-slate-300 hover:text-white hover:bg-sky-400/15 inline-flex items-center justify-center cursor-pointer transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
         >
           <ChevronsRight className="w-4 h-4" />
         </button>
 
-        <div className="w-px h-5 bg-[#d4af63]/22 mx-0.5 sm:mx-1" />
+        <div className="w-px h-5 bg-sky-400/20 mx-0.5 sm:mx-1" />
 
         <button
           type="button"
@@ -881,8 +878,8 @@ export default function FlipBookViewer({ regulation, initialPage = 1, onPageStat
           aria-label="Daftar Isi"
           className={`w-9 h-9 rounded-lg inline-flex items-center justify-center cursor-pointer transition-colors ${
             drawerMode === 'toc'
-              ? 'bg-[#d4af63]/25 text-[#f4e2b8] border border-[#d4af63]/55'
-              : 'text-amber-100/75 hover:text-[#f4e2b8] hover:bg-[#d4af63]/15'
+              ? 'bg-sky-400/25 text-sky-300 border border-sky-400/50'
+              : 'text-slate-300 hover:text-white hover:bg-sky-400/15'
           }`}
         >
           <List className="w-4 h-4" />
@@ -894,8 +891,8 @@ export default function FlipBookViewer({ regulation, initialPage = 1, onPageStat
           aria-label="Thumbnail Semua Halaman"
           className={`w-9 h-9 rounded-lg inline-flex items-center justify-center cursor-pointer transition-colors ${
             drawerMode === 'thumbs'
-              ? 'bg-[#d4af63]/25 text-[#f4e2b8] border border-[#d4af63]/55'
-              : 'text-amber-100/75 hover:text-[#f4e2b8] hover:bg-[#d4af63]/15'
+              ? 'bg-sky-400/25 text-sky-300 border border-sky-400/50'
+              : 'text-slate-300 hover:text-white hover:bg-sky-400/15'
           }`}
         >
           <Grid2x2 className="w-4 h-4" />
@@ -907,21 +904,21 @@ export default function FlipBookViewer({ regulation, initialPage = 1, onPageStat
           aria-label="Cari di Buku"
           className={`w-9 h-9 rounded-lg inline-flex items-center justify-center cursor-pointer transition-colors ${
             drawerMode === 'search'
-              ? 'bg-[#d4af63]/25 text-[#f4e2b8] border border-[#d4af63]/55'
-              : 'text-amber-100/75 hover:text-[#f4e2b8] hover:bg-[#d4af63]/15'
+              ? 'bg-sky-400/25 text-sky-300 border border-sky-400/50'
+              : 'text-slate-300 hover:text-white hover:bg-sky-400/15'
           }`}
         >
           <Search className="w-4 h-4" />
         </button>
 
-        <div className="hidden sm:block w-px h-5 bg-[#d4af63]/22 mx-1" />
+        <div className="hidden sm:block w-px h-5 bg-sky-400/20 mx-1" />
 
         <button
           type="button"
           onClick={() => setZoom((z) => Math.max(0.75, +(z - 0.1).toFixed(2)))}
           title="Perkecil"
           aria-label="Perkecil"
-          className="hidden sm:inline-flex w-9 h-9 rounded-lg text-amber-100/75 hover:text-[#f4e2b8] hover:bg-[#d4af63]/15 items-center justify-center cursor-pointer transition-colors"
+          className="hidden sm:inline-flex w-9 h-9 rounded-lg text-slate-300 hover:text-white hover:bg-sky-400/15 items-center justify-center cursor-pointer transition-colors"
         >
           <ZoomOut className="w-4 h-4" />
         </button>
@@ -930,7 +927,7 @@ export default function FlipBookViewer({ regulation, initialPage = 1, onPageStat
           onClick={() => setZoom((z) => Math.min(1.3, +(z + 0.1).toFixed(2)))}
           title="Perbesar"
           aria-label="Perbesar"
-          className="hidden sm:inline-flex w-9 h-9 rounded-lg text-amber-100/75 hover:text-[#f4e2b8] hover:bg-[#d4af63]/15 items-center justify-center cursor-pointer transition-colors"
+          className="hidden sm:inline-flex w-9 h-9 rounded-lg text-slate-300 hover:text-white hover:bg-sky-400/15 items-center justify-center cursor-pointer transition-colors"
         >
           <ZoomIn className="w-4 h-4" />
         </button>
@@ -941,8 +938,8 @@ export default function FlipBookViewer({ regulation, initialPage = 1, onPageStat
           aria-label="Auto-Flip"
           className={`w-9 h-9 rounded-lg inline-flex items-center justify-center cursor-pointer transition-colors ${
             autoPlay
-              ? 'bg-[#d4af63]/25 text-[#f4e2b8] border border-[#d4af63]/55'
-              : 'text-amber-100/75 hover:text-[#f4e2b8] hover:bg-[#d4af63]/15'
+              ? 'bg-sky-400/25 text-sky-300 border border-sky-400/50'
+              : 'text-slate-300 hover:text-white hover:bg-sky-400/15'
           }`}
         >
           {autoPlay ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
@@ -954,8 +951,8 @@ export default function FlipBookViewer({ regulation, initialPage = 1, onPageStat
           aria-label="Suara Kertas"
           className={`w-9 h-9 rounded-lg inline-flex items-center justify-center cursor-pointer transition-colors ${
             soundEnabled
-              ? 'bg-[#d4af63]/25 text-[#f4e2b8] border border-[#d4af63]/55'
-              : 'text-amber-100/75 hover:text-[#f4e2b8] hover:bg-[#d4af63]/15'
+              ? 'bg-sky-400/25 text-sky-300 border border-sky-400/50'
+              : 'text-slate-300 hover:text-white hover:bg-sky-400/15'
           }`}
         >
           {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
@@ -965,18 +962,18 @@ export default function FlipBookViewer({ regulation, initialPage = 1, onPageStat
           onClick={toggleFullscreen}
           title={isFullscreen ? 'Keluar Layar Penuh' : 'Layar Penuh'}
           aria-label="Layar Penuh"
-          className="hidden sm:inline-flex w-9 h-9 rounded-lg text-amber-100/75 hover:text-[#f4e2b8] hover:bg-[#d4af63]/15 items-center justify-center cursor-pointer transition-colors"
+          className="hidden sm:inline-flex w-9 h-9 rounded-lg text-slate-300 hover:text-white hover:bg-sky-400/15 items-center justify-center cursor-pointer transition-colors"
         >
           {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
         </button>
       </div>
 
-      <p className="hidden md:block mt-2.5 text-xs text-amber-100/60 text-center">
+      <p className="hidden md:block mt-2.5 text-xs text-slate-400 text-center">
         Tarik pojok halaman dengan mouse untuk membalik kertas, atau pakai tombol panah{' '}
-        <kbd className="font-mono px-1.5 py-0.5 rounded bg-[#1a120c] border border-[#d4af63]/30 text-[#f4e2b8]">
+        <kbd className="font-mono px-1.5 py-0.5 rounded bg-[#0f223f] border border-sky-400/25 text-slate-200">
           ←
         </kbd>{' '}
-        <kbd className="font-mono px-1.5 py-0.5 rounded bg-[#1a120c] border border-[#d4af63]/30 text-[#f4e2b8]">
+        <kbd className="font-mono px-1.5 py-0.5 rounded bg-[#0f223f] border border-sky-400/25 text-slate-200">
           →
         </kbd>
       </p>
@@ -987,17 +984,17 @@ export default function FlipBookViewer({ regulation, initialPage = 1, onPageStat
         onClick={() => setDrawerMode(null)}
       />
       <aside className={`drawer-panel ${drawerMode ? 'open' : ''}`} aria-hidden={!drawerMode}>
-        <div className="px-5 py-4 border-b border-[#d4af63]/20 flex items-center justify-between shrink-0">
-          <h3 className="text-[15px] font-bold text-[#f4e2b8] truncate">
+        <div className="px-5 py-4 border-b border-sky-400/15 flex items-center justify-between shrink-0">
+          <h3 className="text-[15px] font-bold text-white truncate">
             {drawerMode === 'toc' && 'Daftar Isi — Rules Nusantara'}
             {drawerMode === 'thumbs' && 'Thumbnail Semua Halaman'}
-            {drawerMode === 'search' && 'Cari Aturan di Buku'}
+            {drawerMode === 'search' && 'Cari Pasal / Kata di Buku'}
           </h3>
           <button
             type="button"
             onClick={() => setDrawerMode(null)}
             aria-label="Tutup Panel"
-            className="w-8 h-8 rounded-lg text-amber-100/75 hover:text-white hover:bg-[#d4af63]/18 inline-flex items-center justify-center cursor-pointer"
+            className="w-8 h-8 rounded-lg text-slate-300 hover:text-white hover:bg-sky-400/15 inline-flex items-center justify-center cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -1012,10 +1009,10 @@ export default function FlipBookViewer({ regulation, initialPage = 1, onPageStat
                   jumpToUserPage(1);
                   setDrawerMode(null);
                 }}
-                className="w-full flex justify-between items-center gap-2 px-3 py-2.5 rounded-xl border border-[#d4af63]/20 bg-[#1d140e] hover:bg-[#d4af63]/18 hover:border-[#d4af63]/50 text-[13px] font-semibold text-amber-50 text-left cursor-pointer transition-colors"
+                className="w-full flex justify-between items-center gap-2 px-3 py-2.5 rounded-xl border border-sky-400/15 bg-[#0f223f] hover:bg-sky-400/15 hover:border-sky-400/45 text-[13px] font-semibold text-slate-100 text-left cursor-pointer transition-colors"
               >
                 <span className="truncate">Sampul Depan — RULES NUSANTARA</span>
-                <span className="font-mono text-[11px] text-[#d4af63] shrink-0">Hal. 1</span>
+                <span className="font-mono text-[11px] text-sky-300 shrink-0">Hal. 1</span>
               </button>
               {(regulation.toc || []).map((item, idx) => {
                 const target = isMobile ? Math.max(2, item.page - 1) : item.page;
@@ -1027,10 +1024,10 @@ export default function FlipBookViewer({ regulation, initialPage = 1, onPageStat
                       jumpToUserPage(target);
                       setDrawerMode(null);
                     }}
-                    className="w-full flex justify-between items-center gap-2 px-3 py-2.5 rounded-xl border border-[#d4af63]/20 bg-[#1d140e] hover:bg-[#d4af63]/18 hover:border-[#d4af63]/50 text-[13px] font-semibold text-amber-50 text-left cursor-pointer transition-colors"
+                    className="w-full flex justify-between items-center gap-2 px-3 py-2.5 rounded-xl border border-sky-400/15 bg-[#0f223f] hover:bg-sky-400/15 hover:border-sky-400/45 text-[13px] font-semibold text-slate-100 text-left cursor-pointer transition-colors"
                   >
                     <span className="truncate">{item.label}</span>
-                    <span className="font-mono text-[11px] text-[#d4af63] shrink-0">
+                    <span className="font-mono text-[11px] text-sky-300 shrink-0">
                       Hal. {target}
                     </span>
                   </button>
@@ -1042,10 +1039,10 @@ export default function FlipBookViewer({ regulation, initialPage = 1, onPageStat
                   jumpToUserPage(realCount);
                   setDrawerMode(null);
                 }}
-                className="w-full flex justify-between items-center gap-2 px-3 py-2.5 rounded-xl border border-[#d4af63]/20 bg-[#1d140e] hover:bg-[#d4af63]/18 hover:border-[#d4af63]/50 text-[13px] font-semibold text-amber-50 text-left cursor-pointer transition-colors"
+                className="w-full flex justify-between items-center gap-2 px-3 py-2.5 rounded-xl border border-sky-400/15 bg-[#0f223f] hover:bg-sky-400/15 hover:border-sky-400/45 text-[13px] font-semibold text-slate-100 text-left cursor-pointer transition-colors"
               >
                 <span className="truncate">Sampul Belakang</span>
-                <span className="font-mono text-[11px] text-[#d4af63] shrink-0">
+                <span className="font-mono text-[11px] text-sky-300 shrink-0">
                   Hal. {realCount}
                 </span>
               </button>
@@ -1064,24 +1061,24 @@ export default function FlipBookViewer({ regulation, initialPage = 1, onPageStat
                       jumpToUserPage(pg.pageNum);
                       setDrawerMode(null);
                     }}
-                    className={`min-w-0 w-full overflow-hidden p-2 rounded-xl border bg-[#1d140e] hover:bg-[#291c13] hover:-translate-y-0.5 text-center cursor-pointer transition-all ${
+                    className={`min-w-0 w-full overflow-hidden p-2 rounded-xl border bg-[#0d1f3a] hover:bg-[#122a4d] hover:-translate-y-0.5 text-center cursor-pointer transition-all ${
                       isCurrent
-                        ? 'border-[#d4af63] ring-1 ring-[#d4af63]'
-                        : 'border-[#d4af63]/25 hover:border-[#d4af63]/65'
+                        ? 'border-sky-400 ring-1 ring-sky-400'
+                        : 'border-sky-400/20 hover:border-sky-400/60'
                     }`}
                   >
                     {(pg.kind === 'front-cover' || pg.kind === 'back-cover') && (
-                      <div className="w-full h-[146px] rounded-[5px] mb-2 p-2 border border-[#d4af63]/65 flex flex-col items-center justify-center cover-theme-classic">
-                        <div className="w-full h-full border border-[#d4af63]/45 rounded-[3px] p-1.5 flex flex-col items-center justify-between">
+                      <div className="w-full h-[146px] rounded-[5px] mb-2 p-2 border border-[#c9a55a]/60 flex flex-col items-center justify-center cover-theme-classic">
+                        <div className="w-full h-full border border-[#c9a55a]/45 rounded-[3px] p-1.5 flex flex-col items-center justify-between">
                           <img
                             src="/logo-nirr.jpg"
                             alt="NIRR"
-                            className="w-8 h-8 rounded-lg object-cover border border-[#d4af63]/60 sepia-[.2]"
+                            className="w-8 h-8 rounded-lg object-cover border border-[#c9a55a]/60 sepia-[.2]"
                           />
-                          <div className="font-['Cormorant_Garamond',Georgia,serif] text-[11px] font-bold text-[#f4e2b8] leading-tight uppercase">
+                          <div className="font-['Cormorant_Garamond',Georgia,serif] text-[10.5px] font-bold text-[#edd7a8] leading-tight uppercase">
                             RULES NUSANTARA
                           </div>
-                          <div className="font-mono text-[7px] text-[#d4af63] truncate w-full">
+                          <div className="font-mono text-[7px] text-[#cbb07a] truncate w-full">
                             {pg.kind === 'front-cover' ? 'Sampul Depan' : 'Sampul Belakang'}
                           </div>
                         </div>
@@ -1089,33 +1086,36 @@ export default function FlipBookViewer({ regulation, initialPage = 1, onPageStat
                     )}
 
                     {(pg.kind === 'endpaper-front' || pg.kind === 'endpaper-back') && (
-                      <div className="w-full h-[146px] rounded-[5px] mb-2 p-2 bg-gradient-to-br from-[#2d180d] to-[#190d06] border border-[#d4af63]/35 flex flex-col items-center justify-center gap-2">
+                      <div className="w-full h-[146px] rounded-[5px] mb-2 p-2 bg-gradient-to-br from-[#2b170c] to-[#170c06] border border-[#c9a55a]/35 flex flex-col items-center justify-center gap-2">
                         <img
                           src="/logo-nirr.jpg"
                           alt=""
                           className="w-8 h-8 rounded-lg object-cover opacity-30 sepia-[.4]"
                         />
-                        <div className="font-['Cormorant_Garamond',Georgia,serif] text-[10px] text-[#d4af63]/80 uppercase tracking-wider">
+                        <div className="font-['Cormorant_Garamond',Georgia,serif] text-[10px] text-[#cbb07a]/80 uppercase tracking-wider">
                           Rules Nusantara
                         </div>
                       </div>
                     )}
 
                     {(pg.kind === 'muka-surat' || pg.kind === 'toc' || pg.kind === 'content') && (
-                      <div className="w-full h-[146px] rounded-[5px] mb-2 p-2 bg-[#d9c79f] text-[#24160c] border border-[#5a4124]/30 flex flex-col text-left overflow-hidden">
-                        <div className="font-serif text-[9.5px] font-bold text-[#6e2412] border-b border-[#5a4124]/25 pb-1 mb-1.5 text-center truncate">
+                      <div
+                        className="w-full h-[146px] rounded-[5px] mb-2 p-2 text-[#22150b] border border-[#4a351e]/35 flex flex-col text-left overflow-hidden bg-cover"
+                        style={{ backgroundImage: "url('/textures/old-paper-portrait.png')" }}
+                      >
+                        <div className="font-serif text-[9.5px] font-bold text-[#632010] border-b border-[#4a351e]/25 pb-1 mb-1.5 text-center truncate">
                           {pg.title}
                         </div>
-                        <div className="font-serif text-[8px] leading-[1.35] text-[#342214] break-words line-clamp-6">
+                        <div className="font-serif text-[8px] leading-[1.35] text-[#2e1e11] break-words line-clamp-6">
                           {pg.searchStr.slice(0, 150)}
                         </div>
                       </div>
                     )}
 
-                    <div className="font-mono text-[11px] font-semibold text-[#f4e2b8]">
+                    <div className="font-mono text-[11px] font-semibold text-slate-200">
                       Hal. {pg.pageNum}
                     </div>
-                    <div className="text-[10.5px] text-amber-200/70 truncate mt-0.5">{pg.title}</div>
+                    <div className="text-[10.5px] text-slate-400 truncate mt-0.5">{pg.title}</div>
                   </button>
                 );
               })}
@@ -1132,14 +1132,14 @@ export default function FlipBookViewer({ regulation, initialPage = 1, onPageStat
                 onChange={(e) => setBookSearch(e.target.value)}
                 placeholder="Ketik kata kunci: alt account, doxing, sanksi..."
                 autoFocus
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#0d0805] border border-[#d4af63]/35 text-amber-50 text-sm mb-3.5 focus:outline-none focus:border-[#d4af63]"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#061121] border border-sky-400/30 text-white text-sm mb-3.5 focus:outline-none focus:border-sky-400"
               />
               {!bookSearch.trim() ? (
-                <p className="text-[13px] text-amber-200/70">
-                  Ketik kata kunci untuk mencari di seluruh {realCount} halaman Rules Nusantara.
+                <p className="text-[13px] text-slate-400">
+                  Ketik kata kunci untuk mencari di seluruh {realCount} halaman buku ini.
                 </p>
               ) : searchHits.length === 0 ? (
-                <p className="text-[13px] text-amber-200/70">
+                <p className="text-[13px] text-slate-400">
                   Tidak ditemukan kecocokan untuk &ldquo;{bookSearch}&rdquo;.
                 </p>
               ) : (
@@ -1152,10 +1152,10 @@ export default function FlipBookViewer({ regulation, initialPage = 1, onPageStat
                         jumpToUserPage(hit.pageNum);
                         setDrawerMode(null);
                       }}
-                      className="w-full flex justify-between items-center gap-2 px-3 py-2.5 rounded-xl border border-[#d4af63]/20 bg-[#1d140e] hover:bg-[#d4af63]/18 hover:border-[#d4af63]/50 text-[13px] font-semibold text-amber-50 text-left cursor-pointer transition-colors"
+                      className="w-full flex justify-between items-center gap-2 px-3 py-2.5 rounded-xl border border-sky-400/15 bg-[#0f223f] hover:bg-sky-400/15 hover:border-sky-400/45 text-[13px] font-semibold text-slate-100 text-left cursor-pointer transition-colors"
                     >
                       <span className="truncate">{hit.title}</span>
-                      <span className="font-mono text-[11px] text-[#d4af63] shrink-0">
+                      <span className="font-mono text-[11px] text-sky-300 shrink-0">
                         Hal. {hit.pageNum}
                       </span>
                     </button>
