@@ -7,14 +7,14 @@
   --bg-canvas: #061121;
   --bg-surface: #0a1930;
   --bg-card: #0f223f;
-  --color-primary: #38bdf8;
-  --color-gold: #e2b857;
-  --paper-bg: #f9f5eb;
-  --ink-heading: #0f172a;
-  --ink-body: #1e293b;
-  --ink-muted: #64748b;
-  --border-subtle: rgba(56, 189, 248, 0.16);
-  --border-hover: rgba(56, 189, 248, 0.48);
+  --color-primary: #d4af63;
+  --color-gold: #d4af63;
+  --paper-bg: #d9c79f;
+  --ink-heading: #24160c;
+  --ink-body: #342214;
+  --ink-muted: #664e36;
+  --border-subtle: rgba(212, 175, 99, 0.22);
+  --border-hover: rgba(212, 175, 99, 0.55);
   --ease-ui: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-book: cubic-bezier(0.25, 0.8, 0.25, 1);
 }
@@ -59,7 +59,7 @@ body {
   position: relative;
   overflow: hidden;
   background-color: #050d1a;
-  border-bottom: 1px solid rgba(56, 189, 248, 0.14);
+  border-bottom: 1px solid rgba(212, 175, 99, 0.18);
 }
 .hero-logo-bg {
   position: absolute;
@@ -76,29 +76,29 @@ body {
   inset: 0;
   background: linear-gradient(
     180deg,
-    rgba(4, 10, 20, 0.72) 0%,
-    rgba(4, 10, 20, 0.76) 72%,
+    rgba(6, 10, 18, 0.72) 0%,
+    rgba(8, 12, 20, 0.78) 72%,
     #061121 100%
   );
   pointer-events: none;
   z-index: 1;
 }
 
-/* Mini 3D Book Thumbnail (Category Page) */
+/* Classic Antique Mini Book Cover (HomePage) */
 .mini-book {
-  width: 80px;
-  height: 110px;
+  width: 84px;
+  height: 116px;
   border-radius: 3px 9px 9px 3px;
   position: relative;
   flex-shrink: 0;
-  padding: 8px 7px 8px 13px;
+  padding: 8px 7px 8px 14px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
   text-align: center;
-  border: 1.5px solid rgba(226, 184, 87, 0.55);
-  box-shadow: -4px 7px 14px rgba(0, 0, 0, 0.52);
+  border: 1.5px solid rgba(212, 175, 99, 0.65);
+  box-shadow: -5px 8px 16px rgba(0, 0, 0, 0.6);
   transition: transform 220ms var(--ease-ui);
   transform: perspective(420px) rotateY(-14deg);
 }
@@ -111,8 +111,8 @@ body {
   left: 6px;
   top: 0;
   bottom: 0;
-  width: 2px;
-  background: rgba(255, 255, 255, 0.16);
+  width: 3px;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.4), rgba(212, 175, 99, 0.25));
 }
 .mini-book::after {
   content: '';
@@ -122,12 +122,12 @@ body {
   bottom: 4px;
   width: 5px;
   border-radius: 0 3px 3px 0;
-  background: repeating-linear-gradient(90deg, #ece4d0, #d4cab2 1.5px, #faf6ec 3px);
+  background: repeating-linear-gradient(90deg, #b59f74, #8c764e 1.5px, #cbb68c 3px);
 }
 
-/* ===== 60FPS ZERO-LAG 3D FLIPBOOK (PC + MOBILE) ===== */
+/* ===== 60FPS ZERO-LAG CLASSIC ANTIQUE 3D FLIPBOOK (PC + MOBILE) ===== */
 .book-stage-bg {
-  background: radial-gradient(ellipse 68% 58% at 50% 48%, #0e2442 0%, #061121 55%, #040b16 100%);
+  background: radial-gradient(ellipse 68% 56% at 50% 48%, #211811 0%, #0d1624 58%, #050c17 100%);
 }
 
 .zoom-viewport {
@@ -153,13 +153,13 @@ body {
   transform: translate3d(25%, 0, 0);
 }
 
-/* Lightweight flat hardcover rim (no expensive animated box-shadow!) */
+/* Antique dark walnut leather hardcover rim */
 .hardcover-board-rim {
   position: absolute;
   inset: -6px -9px -6px -9px;
   border-radius: 8px;
-  background: linear-gradient(90deg, #07162e 0%, #0d2447 47%, #040d1d 50%, #0d2447 53%, #07162e 100%);
-  border: 1.5px solid rgba(226, 184, 87, 0.42);
+  background: linear-gradient(90deg, #211108 0%, #371e10 47%, #140904 50%, #371e10 53%, #211108 100%);
+  border: 1.5px solid rgba(212, 175, 99, 0.48);
   pointer-events: none;
   opacity: 0;
   transition: opacity 280ms ease;
@@ -168,6 +168,7 @@ body {
   opacity: 1;
 }
 
+/* Aged weathered dull paper stacks */
 .paper-stack-left,
 .paper-stack-right {
   position: absolute;
@@ -182,13 +183,13 @@ body {
   left: -6px;
   width: 6px;
   border-radius: 3px 0 0 3px;
-  background: repeating-linear-gradient(90deg, #dfd6c1 0px, #efe8d8 1px, #cfc5ae 2px);
+  background: repeating-linear-gradient(90deg, #a79065 0px, #c8b389 1px, #8c764e 2px);
 }
 .paper-stack-right {
   right: -6px;
   width: 6px;
   border-radius: 0 3px 3px 0;
-  background: repeating-linear-gradient(90deg, #cfc5ae 0px, #efe8d8 1px, #dfd6c1 2px);
+  background: repeating-linear-gradient(90deg, #8c764e 0px, #c8b389 1px, #a79065 2px);
 }
 .book-desk.is-open .paper-stack-left,
 .book-desk.is-open .paper-stack-right {
@@ -202,10 +203,10 @@ body {
   right: -8px;
   width: 8px;
   border-radius: 0 4px 4px 0;
-  background: repeating-linear-gradient(90deg, #c8bea7 0px, #f2ecde 1.5px, #d8ceb7 3px);
-  border-top: 1px solid rgba(226, 184, 87, 0.35);
-  border-bottom: 1px solid rgba(226, 184, 87, 0.35);
-  border-right: 1px solid #0b2040;
+  background: repeating-linear-gradient(90deg, #917950 0px, #cbb68a 1.5px, #aa9469 3px);
+  border-top: 1px solid rgba(212, 175, 99, 0.38);
+  border-bottom: 1px solid rgba(212, 175, 99, 0.38);
+  border-right: 1px solid #2b170c;
   pointer-events: none;
   opacity: 1;
   transition: opacity 180ms ease;
@@ -226,7 +227,7 @@ body {
   -webkit-touch-callout: none;
 }
 
-/* Isolate StPageFlip 60fps DOM mutations from full-page layout reflow (eliminates PC & Mobile stutter!) */
+/* Isolate StPageFlip 60fps DOM mutations from full-page layout reflow */
 .flipbook-container .stf__parent {
   contain: layout size style;
   touch-action: none;
@@ -256,13 +257,13 @@ body {
   pointer-events: none !important;
 }
 
-/* Hardcover Shell — Identical color on PC & Mobile via explicit solid fallback + inner .cover-surface */
+/* Classic Antique Mahogany Leather Cover — Identical on PC & Mobile */
 .book-page.cover-front-page,
 .book-page.cover-back-page {
-  background-color: #091c38 !important;
-  color: #f8fafc;
+  background-color: #311a0e !important;
+  color: #f3dfb0;
   padding: 0;
-  border: 1.5px solid rgba(226, 184, 87, 0.62);
+  border: 1.5px solid rgba(212, 175, 99, 0.7);
 }
 .book-page.cover-front-page {
   border-radius: 3px 8px 8px 3px;
@@ -283,20 +284,20 @@ body {
 .cover-surface.back {
   padding: 20px 30px 20px 20px;
 }
-/* Spine light/shadow groove via zero-cost gradient (no inset box-shadow lag!) */
+/* Classic ribbed leather spine groove */
 .cover-surface.front::before {
   content: '';
   position: absolute;
   left: 0;
   top: 0;
   bottom: 0;
-  width: 24px;
+  width: 26px;
   background: linear-gradient(
     90deg,
-    rgba(0, 0, 0, 0.5) 0%,
-    rgba(0, 0, 0, 0.22) 55%,
-    rgba(255, 255, 255, 0.14) 64%,
-    rgba(0, 0, 0, 0.28) 74%,
+    rgba(12, 5, 2, 0.72) 0%,
+    rgba(24, 11, 5, 0.35) 52%,
+    rgba(212, 175, 99, 0.16) 62%,
+    rgba(18, 8, 3, 0.45) 74%,
     transparent 100%
   );
   pointer-events: none;
@@ -307,60 +308,34 @@ body {
   right: 0;
   top: 0;
   bottom: 0;
-  width: 24px;
+  width: 26px;
   background: linear-gradient(
     270deg,
-    rgba(0, 0, 0, 0.5) 0%,
-    rgba(0, 0, 0, 0.22) 55%,
-    rgba(255, 255, 255, 0.14) 64%,
-    rgba(0, 0, 0, 0.28) 74%,
+    rgba(12, 5, 2, 0.72) 0%,
+    rgba(24, 11, 5, 0.35) 52%,
+    rgba(212, 175, 99, 0.16) 62%,
+    rgba(18, 8, 3, 0.45) 74%,
     transparent 100%
   );
   pointer-events: none;
 }
 
-/* Explicit solid + gradient per category — 100% identical on PC & Mobile */
-.book-page.cover-theme-kuhap,
-.cover-surface.cover-theme-kuhap,
-.cover-theme-kuhap {
-  background-color: #091c38 !important;
-  background-image: linear-gradient(155deg, #102e5c 0%, #091c38 54%, #050f22 100%) !important;
-}
-.book-page.cover-theme-kuhp,
-.cover-surface.cover-theme-kuhp,
-.cover-theme-kuhp {
-  background-color: #240a14 !important;
-  background-image: linear-gradient(155deg, #431526 0%, #240a14 54%, #110409 100%) !important;
-}
-.book-page.cover-theme-rules,
-.cover-surface.cover-theme-rules,
-.cover-theme-rules {
-  background-color: #071d36 !important;
-  background-image: linear-gradient(155deg, #0d345c 0%, #071d36 54%, #040f1e 100%) !important;
-}
-.book-page.cover-theme-uud,
-.cover-surface.cover-theme-uud,
-.cover-theme-uud {
-  background-color: #0b1836 !important;
-  background-image: linear-gradient(155deg, #162b57 0%, #0b1836 54%, #060d1f 100%) !important;
-}
-.book-page.cover-theme-uu,
-.cover-surface.cover-theme-uu,
-.cover-theme-uu {
-  background-color: #071f2b !important;
-  background-image: linear-gradient(155deg, #0c3648 0%, #071f2b 54%, #041118 100%) !important;
-}
-.book-page.cover-theme-perpres,
-.cover-surface.cover-theme-perpres,
-.cover-theme-perpres {
-  background-color: #111330 !important;
-  background-image: linear-gradient(155deg, #222452 0%, #111330 54%, #090a1c 100%) !important;
+/* Single Classic Antique Leather Theme — 100% identical on PC & Mobile */
+.book-page.cover-theme-classic,
+.cover-surface.cover-theme-classic,
+.cover-theme-classic {
+  background-color: #311a0e !important;
+  background-image:
+    radial-gradient(circle at 55% 42%, rgba(122, 74, 38, 0.28) 0%, transparent 65%),
+    linear-gradient(155deg, #4b2b18 0%, #311a0e 52%, #1d0e06 100%) !important;
 }
 
 .book-page.endpaper-page {
-  background-color: #07152b !important;
-  background-image: linear-gradient(135deg, #0b203f 0%, #07152b 100%) !important;
-  color: #94a3b8;
+  background-color: #211209 !important;
+  background-image:
+    radial-gradient(circle at 50% 50%, rgba(92, 55, 28, 0.24) 0%, transparent 72%),
+    linear-gradient(135deg, #2d180d 0%, #190d06 100%) !important;
+  color: #b79c68;
   padding: 20px;
 }
 
@@ -368,9 +343,9 @@ body {
   position: relative;
   height: 100%;
   width: 100%;
-  border: 1.5px solid rgba(226, 184, 87, 0.58);
+  border: 1.5px solid rgba(212, 175, 99, 0.62);
   border-radius: 6px;
-  padding: 20px 14px;
+  padding: 22px 14px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -380,12 +355,13 @@ body {
 .cover-frame::before {
   content: '';
   position: absolute;
-  inset: 5px;
-  border: 1px solid rgba(226, 184, 87, 0.24);
+  inset: 6px;
+  border: 1px solid rgba(212, 175, 99, 0.28);
   border-radius: 4px;
   pointer-events: none;
 }
 
+/* Dull Aged Classic Parchment / "Kertas Kusam Jaman Dulu" */
 .paper-inner {
   height: 100%;
   width: 100%;
@@ -394,37 +370,79 @@ body {
   flex-direction: column;
   font-family: 'EB Garamond', Georgia, serif;
   background-color: var(--paper-bg);
+  color: var(--ink-body);
   position: relative;
   contain: layout paint style;
 }
+
 .book-page.--left .paper-inner {
-  background-image: linear-gradient(
-    90deg,
-    #ece5d3 0%,
-    #faf6ec 6%,
-    #fdfbf4 65%,
-    #f2ebd9 88%,
-    #d8cdb6 97%,
-    #b8ab92 100%
-  );
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(104, 78, 42, 0.19) 0%,
+      transparent 7%,
+      transparent 92%,
+      rgba(96, 70, 36, 0.22) 100%
+    ),
+    radial-gradient(ellipse 85% 75% at 45% 48%, rgba(232, 217, 181, 0.35) 0%, rgba(154, 126, 80, 0.18) 100%),
+    linear-gradient(
+      90deg,
+      #baa275 0%,
+      #d6c39a 5%,
+      #dfd0aa 36%,
+      #d8c69d 74%,
+      #bea678 93%,
+      #9a8053 100%
+    );
 }
+
 .book-page.--right .paper-inner {
-  background-image: linear-gradient(
-    90deg,
-    #b8ab92 0%,
-    #d9ceb7 3%,
-    #f3ecdc 12%,
-    #fdfbf4 36%,
-    #faf6ec 94%,
-    #ebe3d0 100%
-  );
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(104, 78, 42, 0.19) 0%,
+      transparent 7%,
+      transparent 92%,
+      rgba(96, 70, 36, 0.22) 100%
+    ),
+    radial-gradient(ellipse 85% 75% at 55% 48%, rgba(232, 217, 181, 0.35) 0%, rgba(154, 126, 80, 0.18) 100%),
+    linear-gradient(
+      90deg,
+      #9a8053 0%,
+      #bea678 7%,
+      #d8c69d 26%,
+      #dfd0aa 64%,
+      #d6c39a 95%,
+      #baa275 100%
+    );
+}
+
+/* Portrait (mobile single page) fallback when neither --left nor --right is applied */
+.book-page:not(.--left):not(.--right) .paper-inner {
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(104, 78, 42, 0.2) 0%,
+      transparent 7%,
+      transparent 92%,
+      rgba(96, 70, 36, 0.22) 100%
+    ),
+    radial-gradient(ellipse 85% 75% at 50% 48%, rgba(232, 217, 181, 0.35) 0%, rgba(154, 126, 80, 0.18) 100%),
+    linear-gradient(
+      90deg,
+      #a88e5e 0%,
+      #d4c094 8%,
+      #dfd0aa 52%,
+      #d4c094 94%,
+      #bfa77a 100%
+    );
 }
 
 /* Side Drawers */
 .drawer-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(3, 10, 22, 0.72);
+  background: rgba(5, 8, 15, 0.74);
   z-index: 9990;
   opacity: 0;
   visibility: hidden;
@@ -444,8 +462,8 @@ body {
   width: min(400px, 92vw);
   height: 100vh;
   height: 100dvh;
-  background: #09182e;
-  border-left: 1px solid rgba(56, 189, 248, 0.28);
+  background: #140e0a;
+  border-left: 1px solid rgba(212, 175, 99, 0.3);
   box-shadow: none;
   z-index: 9999;
   opacity: 0;
@@ -461,7 +479,7 @@ body {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
-  box-shadow: -16px 0 44px rgba(0, 0, 0, 0.7);
+  box-shadow: -16px 0 44px rgba(0, 0, 0, 0.75);
   transform: translate3d(0, 0, 0);
   transition: transform 220ms var(--ease-ui), opacity 180ms ease, visibility 0s linear 0s;
 }
@@ -471,13 +489,13 @@ body {
   overflow-x: hidden;
   flex: 1;
   scrollbar-width: thin;
-  scrollbar-color: rgba(56, 189, 248, 0.35) transparent;
+  scrollbar-color: rgba(212, 175, 99, 0.38) transparent;
 }
 .drawer-body::-webkit-scrollbar {
   width: 6px;
 }
 .drawer-body::-webkit-scrollbar-thumb {
-  background: rgba(56, 189, 248, 0.32);
+  background: rgba(212, 175, 99, 0.35);
   border-radius: 99px;
 }
 
@@ -508,7 +526,7 @@ body {
     padding: 16px 16px 16px 24px;
   }
   .cover-frame {
-    padding: 16px 12px;
+    padding: 18px 12px;
   }
 }
 
