@@ -112,8 +112,14 @@ function createArchedSkirtGeometry(side) {
   const zOuter = archProfile(1);
   if (side === 'right') {
     addQuad(xOuter, -PAGE_H / 2, -1, xOuter, PAGE_H / 2, -1, xOuter, PAGE_H / 2, zOuter, xOuter, -PAGE_H / 2, zOuter);
+    // Inner Spine wall (at `x = 0`, seals vertical hollow gap!)
+    addQuad(0, PAGE_H / 2, -1, 0, -PAGE_H / 2, -1, 0, -PAGE_H / 2, 0, 0, PAGE_H / 2, 0);
+    // Bottom cap (at `z = -1`, seals underside!)
+    addQuad(0, -PAGE_H / 2, -1, 0, PAGE_H / 2, -1, xOuter, PAGE_H / 2, -1, xOuter, -PAGE_H / 2, -1);
   } else {
     addQuad(xOuter, PAGE_H / 2, -1, xOuter, -PAGE_H / 2, -1, xOuter, -PAGE_H / 2, zOuter, xOuter, PAGE_H / 2, zOuter);
+    addQuad(0, -PAGE_H / 2, -1, 0, PAGE_H / 2, -1, 0, PAGE_H / 2, 0, 0, -PAGE_H / 2, 0);
+    addQuad(xOuter, -PAGE_H / 2, -1, xOuter, PAGE_H / 2, -1, 0, PAGE_H / 2, -1, 0, -PAGE_H / 2, -1);
   }
 
   const geom = new THREE.BufferGeometry();
@@ -124,17 +130,22 @@ function createArchedSkirtGeometry(side) {
   return geom;
 }
 
-// Keep bottom of arched paper stack aligned with cover while top matches arched page seam cleanly!
+// Keep bottom plate & side/spine walls aligned flush with cover while top matches arched page seam cleanly!
 function setSkirtThickness(geom, thickness, archScale = 1, restTopZ = null) {
   const pos = geom.attributes.position;
-  // Every quad has vertices (0,1) at bottom and (2,3) at top arch
-  for (let i = 0; i < pos.count; i += 4) {
+  // Last 4 vertices form the flat bottom plate (all 4 vertices sit at z = -thickness);
+  // Preceding quads have vertices (0,1) at bottom (-thickness) and (2,3) at top arch.
+  const wallLimit = pos.count - 4;
+  for (let i = 0; i < wallLimit; i += 4) {
     pos.setZ(i, -thickness);
     pos.setZ(i + 1, -thickness);
     if (restTopZ) {
       pos.setZ(i + 2, restTopZ[i + 2] * archScale);
       pos.setZ(i + 3, restTopZ[i + 3] * archScale);
     }
+  }
+  for (let i = wallLimit; i < pos.count; i++) {
+    pos.setZ(i, -thickness);
   }
   pos.needsUpdate = true;
 }
@@ -1093,11 +1104,11 @@ export default function RulesBook3D({ regulation }) {
         spineMesh.rotation.set(0, -Math.PI * 0.5, 0);
         spineMesh.scale.set(1, 1, 1);
       } else {
-        const coverAngle = -Math.PI - 0.016 * Math.min(1, openFrac);
-        frontCoverPivot.position.set(0, 0, -BLOCK_THICK / 2 - COVER_THICK / 2 - 0.006);
-        frontCoverPivot.rotation.y = coverAngle;
-        backCoverPivot.position.set(0, 0, -BLOCK_THICK / 2 - COVER_THICK / 2 - 0.006);
-        backCoverPivot.rotation.y = 0.016;
+        // Keep both open covers completely flat & flush under the paper stacks (0mm gap!)
+        frontCoverPivot.position.set(0, 0, -BLOCK_THICK / 2 - COVER_THICK / 2);
+        frontCoverPivot.rotation.y = -Math.PI;
+        backCoverPivot.position.set(0, 0, -BLOCK_THICK / 2 - COVER_THICK / 2);
+        backCoverPivot.rotation.y = 0;
 
         closedRightBlock.visible = false;
         closedLeftBlock.visible = false;
@@ -1120,7 +1131,7 @@ export default function RulesBook3D({ regulation }) {
         }
 
         spineMesh.visible = true;
-        spineMesh.position.set(0, 0, -BLOCK_THICK / 2 - COVER_THICK / 2 - 0.012);
+        spineMesh.position.set(0, 0, -BLOCK_THICK / 2 - COVER_THICK / 2 - 0.008);
         spineMesh.rotation.set(0, 0, 0);
         spineMesh.scale.set(0.95, 1, 0.42);
       }
@@ -1160,55 +1171,51 @@ export default function RulesBook3D({ regulation }) {
     const applyTurnProgress = (kind, progress, cornerBias = -0.35, fromSp = state.spread, toSp = state.spread) => {
       if (kind === 'cover') {
         const coverStartZ = BLOCK_THICK / 2 + COVER_THICK / 2;
-        const coverEndZ = -BLOCK_THICK / 2 - COVER_THICK / 2 - 0.006;
-        const backFixedZ = coverEndZ;
+        const coverEndZ = -BLOCK_THICK / 2 - COVER_THICK / 2;
         const frontZ = coverStartZ + (coverEndZ - coverStartZ) * progress;
 
         frontCoverPivot.position.set(0, 0, frontZ);
-        frontCoverPivot.rotation.y = -progress * (Math.PI + 0.016);
+        frontCoverPivot.rotation.y = -progress * Math.PI;
 
-        const backStart = -BLOCK_THICK / 2 - COVER_THICK / 2;
-        const backZ = backStart + (backFixedZ - backStart) * progress;
-        backCoverPivot.position.set(0, 0, backZ);
-        backCoverPivot.rotation.y = 0.016 * progress;
+        backCoverPivot.position.set(0, 0, coverEndZ);
+        backCoverPivot.rotation.y = 0;
 
         const archScale = Math.max(0, Math.min(1, (progress - 0.2) / 0.8));
         closedRightBlock.visible = false;
         closedLeftBlock.visible = false;
         leftArchGroup.visible = false;
         rightArchGroup.visible = true;
-        rightArchGroup.position.set(0, 0, BLOCK_THICK / 2 - 0.002);
+        rightArchGroup.position.set(0, 0, BLOCK_THICK / 2);
         rightArchedTop.scale.z = archScale;
         setSkirtThickness(rightSkirtGeo, BLOCK_THICK, archScale, restRightSkirtTopZ);
         rightPageFaceMat.map = getPageTexture(2, 'right');
 
         spineMesh.visible = true;
-        spineMesh.position.set(0, 0, (frontZ + backZ) * 0.5 - 0.006 * progress);
+        spineMesh.position.set(0, 0, (frontZ + coverEndZ) * 0.5 - 0.008 * progress);
         spineMesh.rotation.set(0, Math.PI * 0.5 * (1 - progress), 0);
         spineMesh.scale.set(1 - progress * 0.05, 1, 1 - progress * 0.58);
       } else if (kind === 'back') {
-        const backStartZ = -BLOCK_THICK / 2 - COVER_THICK / 2 - 0.006;
+        const backStartZ = -BLOCK_THICK / 2 - COVER_THICK / 2;
         const backEndZ = BLOCK_THICK / 2 + COVER_THICK / 2;
         const backZ = backStartZ + (backEndZ - backStartZ) * progress;
-        const frontZ = backStartZ;
 
-        frontCoverPivot.position.set(0, 0, frontZ);
-        frontCoverPivot.rotation.y = -Math.PI - 0.016 * (1 - progress);
+        frontCoverPivot.position.set(0, 0, backStartZ);
+        frontCoverPivot.rotation.y = -Math.PI;
         backCoverPivot.position.set(0, 0, backZ);
-        backCoverPivot.rotation.y = -progress * Math.PI + 0.016 * (1 - progress);
+        backCoverPivot.rotation.y = -progress * Math.PI;
 
         const archScale = Math.max(0, Math.min(1, (0.8 - progress) / 0.8));
         closedRightBlock.visible = false;
         closedLeftBlock.visible = false;
         rightArchGroup.visible = false;
         leftArchGroup.visible = true;
-        leftArchGroup.position.set(0, 0, BLOCK_THICK / 2 - 0.002);
+        leftArchGroup.position.set(0, 0, BLOCK_THICK / 2);
         leftArchedTop.scale.z = archScale;
         setSkirtThickness(leftSkirtGeo, BLOCK_THICK, archScale, restLeftSkirtTopZ);
         leftPageFaceMat.map = getPageTexture(bookPages.length - 3, 'left');
 
         spineMesh.visible = true;
-        spineMesh.position.set(0, 0, (frontZ + backZ) * 0.5 - 0.006 * (1 - progress));
+        spineMesh.position.set(0, 0, (backStartZ + backZ) * 0.5 - 0.008 * (1 - progress));
         spineMesh.rotation.set(0, -Math.PI * 0.5 * progress, 0);
         spineMesh.scale.set(0.95 + progress * 0.05, 1, 0.42 + progress * 0.58);
       } else {
