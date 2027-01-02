@@ -1,16 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 
-const PAGE_W = 2.08;
-const PAGE_H = 2.86;
-const COVER_W = 2.18;
+const PAGE_W = 2.06;
+const PAGE_H = 2.84;
+const COVER_W = 2.16;
 const COVER_H = 2.98;
 const COVER_THICK = 0.044;
 const BLOCK_THICK = 0.24;
-const TEX_W = 860;
-const TEX_H = 1182;
+const ARCH_HEIGHT = 0.095; // Physical open-page curve rise from spine gutter!
 
-// Cached base asset loader
 function loadImage(src) {
   return new Promise((resolve) => {
     const img = new Image();
@@ -38,26 +36,184 @@ function wrapLines(ctx, text, maxWidth) {
   return lines;
 }
 
+// Resting arch curve Z offset for open book page (`u`: 0 = spine -> 1 = fore-edge)
+function archProfile(u) {
+  return Math.sin(u * Math.PI * 0.88) * ARCH_HEIGHT;
+}
+
+// Build a physically curved 3D resting paper block (arched page surface + curved stepped side/top/bottom edges!)
+function createArchedPageBlockGeometry(side) {
+  const segX = 24;
+  const geom = new THREE.PlaneGeometry(PAGE_W, PAGE_H, segX, 1);
+  const pos = geom.attributes.position;
+  const colors = new Float32Array(pos.count * 3);
+
+  for (let i = 0; i < pos.count; i++) {
+    const rawX = pos.getX(i); // -PAGE_W/2 .. +PAGE_W/2
+    const u =
+      side === 'right'
+        ? (rawX + PAGE_W / 2) / PAGE_W // 0 at spine (left edge) -> 1 at outer fore-edge
+        : 1 - (rawX + PAGE_W / 2) / PAGE_W; // 0 at spine (right edge) -> 1 at outer fore-edge
+
+    const xWorld = side === 'right' ? u * PAGE_W : -u * PAGE_W;
+    const zArch = archProfile(u);
+    pos.setX(i, xWorld);
+    pos.setZ(i, zArch);
+
+    // Subtle vertex ambient occlusion crease shadow right inside the binding gutter!
+    const gutterAO = u < 0.16 ? 0.56 + 0.44 * (u / 0.16) : 1.0;
+    colors[i * 3] = gutterAO;
+    colors[i * 3 + 1] = gutterAO * 0.985;
+    colors[i * 3 + 2] = gutterAO * 0.96;
+  }
+
+  geom.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  pos.needsUpdate = true;
+  geom.computeVertexNormals();
+  return geom;
+}
+
+// Build matching 3D fore-edge/top/bottom skirt wall under the curved resting page
+function createArchedSkirtGeometry(side) {
+  const segX = 24;
+  const positions = [];
+  const uvs = [];
+  const indices = [];
+  let vCursor = 0;
+
+  const addQuad = (ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, uvScaleX = 1) => {
+    positions.push(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz);
+    uvs.push(0, 0, uvScaleX, 0, uvScaleX, 1, 0, 1);
+    indices.push(vCursor, vCursor + 1, vCursor + 2, vCursor, vCursor + 2, vCursor + 3);
+    vCursor += 4;
+  };
+
+  // Top & Bottom arched paper edges matching `archProfile(u)` down to bottom plane `z = -1` (scaled cleanly!)
+  for (let i = 0; i < segX; i++) {
+    const u0 = i / segX;
+    const u1 = (i + 1) / segX;
+    const x0 = side === 'right' ? u0 * PAGE_W : -u0 * PAGE_W;
+    const x1 = side === 'right' ? u1 * PAGE_W : -u1 * PAGE_W;
+    const z0 = archProfile(u0);
+    const z1 = archProfile(u1);
+
+    // Top edge (+PAGE_H/2)
+    if (side === 'right') {
+      addQuad(x0, PAGE_H / 2, -1, x1, PAGE_H / 2, -1, x1, PAGE_H / 2, z1, x0, PAGE_H / 2, z0);
+      addQuad(x1, -PAGE_H / 2, -1, x0, -PAGE_H / 2, -1, x0, -PAGE_H / 2, z0, x1, -PAGE_H / 2, z1);
+    } else {
+      addQuad(x1, PAGE_H / 2, -1, x0, PAGE_H / 2, -1, x0, PAGE_H / 2, z0, x1, PAGE_H / 2, z1);
+      addQuad(x0, -PAGE_H / 2, -1, x1, -PAGE_H / 2, -1, x1, -PAGE_H / 2, z1, x0, -PAGE_H / 2, z0);
+    }
+  }
+
+  // Outer Fore-edge wall (at `u = 1`)
+  const xOuter = side === 'right' ? PAGE_W : -PAGE_W;
+  const zOuter = archProfile(1);
+  if (side === 'right') {
+    addQuad(xOuter, -PAGE_H / 2, -1, xOuter, PAGE_H / 2, -1, xOuter, PAGE_H / 2, zOuter, xOuter, -PAGE_H / 2, zOuter);
+  } else {
+    addQuad(xOuter, PAGE_H / 2, -1, xOuter, -PAGE_H / 2, -1, xOuter, -PAGE_H / 2, zOuter, xOuter, PAGE_H / 2, zOuter);
+  }
+
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geom.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geom.setIndex(indices);
+  geom.computeVertexNormals();
+  return geom;
+}
+
+// Keep bottom of arched paper stack aligned with cover while top matches arched page seam cleanly!
+function setSkirtThickness(geom, thickness) {
+  const pos = geom.attributes.position;
+  // Every quad has vertices (a,b) at bottom and (c,d) at top arch
+  for (let i = 0; i < pos.count; i += 4) {
+    pos.setZ(i, -thickness);
+    pos.setZ(i + 1, -thickness);
+  }
+  pos.needsUpdate = true;
+}
+
+function createSoftContactShadowTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  const g = ctx.createRadialGradient(128, 128, 18, 128, 128, 124);
+  g.addColorStop(0, 'rgba(2, 6, 14, 0.56)');
+  g.addColorStop(0.5, 'rgba(2, 6, 14, 0.25)');
+  g.addColorStop(0.84, 'rgba(2, 6, 14, 0.05)');
+  g.addColorStop(1, 'rgba(2, 6, 14, 0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 256);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.needsUpdate = true;
+  return tex;
+}
+
 function createPaperEdgeTexture() {
   const canvas = document.createElement('canvas');
   canvas.width = 128;
   canvas.height = 512;
   const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#bfa87b';
+  ctx.fillStyle = '#bca476';
   ctx.fillRect(0, 0, 128, 512);
   for (let x = 0; x < 128; x += 2) {
-    const shade = 148 + Math.sin(x * 0.7) * 14 + ((x * 37) % 19);
-    ctx.fillStyle = `rgb(${shade + 24}, ${shade + 7}, ${shade - 26})`;
+    const shade = 146 + Math.sin(x * 0.72) * 14 + ((x * 37) % 21);
+    ctx.fillStyle = `rgb(${shade + 25}, ${shade + 7}, ${shade - 26})`;
     ctx.fillRect(x, 0, 1, 512);
   }
-  // Subtle aged dust edge shading along top/bottom
   const grad = ctx.createLinearGradient(0, 0, 0, 512);
-  grad.addColorStop(0, 'rgba(65, 45, 22, 0.28)');
-  grad.addColorStop(0.08, 'rgba(65, 45, 22, 0)');
-  grad.addColorStop(0.92, 'rgba(65, 45, 22, 0)');
-  grad.addColorStop(1, 'rgba(65, 45, 22, 0.3)');
+  grad.addColorStop(0, 'rgba(58, 39, 18, 0.28)');
+  grad.addColorStop(0.08, 'rgba(58, 39, 18, 0)');
+  grad.addColorStop(0.92, 'rgba(58, 39, 18, 0)');
+  grad.addColorStop(1, 'rgba(58, 39, 18, 0.3)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 128, 512);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createSpineTexture(leatherImg) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 160;
+  canvas.height = 1024;
+  const ctx = canvas.getContext('2d');
+  if (leatherImg) {
+    ctx.drawImage(leatherImg, 0, 0, 160, 1024);
+  } else {
+    ctx.fillStyle = '#2d180b';
+    ctx.fillRect(0, 0, 160, 1024);
+  }
+  const g = ctx.createLinearGradient(0, 0, 160, 0);
+  g.addColorStop(0, 'rgba(0,0,0,0.45)');
+  g.addColorStop(0.35, 'rgba(255,215,150,0.08)');
+  g.addColorStop(0.65, 'rgba(255,215,150,0.04)');
+  g.addColorStop(1, 'rgba(0,0,0,0.52)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 160, 1024);
+
+  const ribPositions = [95, 235, 789, 929];
+  for (const ry of ribPositions) {
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.fillRect(10, ry - 6, 140, 14);
+    ctx.fillStyle = 'rgba(208, 172, 96, 0.48)';
+    ctx.fillRect(12, ry - 2, 136, 4);
+  }
+
+  ctx.save();
+  ctx.translate(80, 512);
+  ctx.rotate(-Math.PI / 2);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '700 28px "Cormorant Garamond", Georgia, serif';
+  ctx.fillStyle = 'rgba(222, 188, 114, 0.72)';
+  ctx.fillText('RULES NUSANTARA', 0, 0);
+  ctx.restore();
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -69,6 +225,7 @@ function drawCoverCanvas(canvas, kind, assets) {
   const ctx = canvas.getContext('2d');
   const w = canvas.width;
   const h = canvas.height;
+  const s = w / 860;
   const bg = kind === 'front-cover' ? assets.leatherFront : assets.leatherBack;
 
   if (bg) {
@@ -82,42 +239,39 @@ function drawCoverCanvas(canvas, kind, assets) {
     ctx.fillRect(0, 0, w, h);
   }
 
-  // Spine rib accent & antique brass fillet border
-  const padL = kind === 'front-cover' ? 76 : 46;
-  const padR = kind === 'front-cover' ? 46 : 76;
-  const padY = 48;
+  const padL = (kind === 'front-cover' ? 76 : 46) * s;
+  const padR = (kind === 'front-cover' ? 46 : 76) * s;
+  const padY = 48 * s;
   const fw = w - padL - padR;
   const fh = h - padY * 2;
 
   ctx.strokeStyle = 'rgba(208, 172, 96, 0.65)';
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 3 * s;
   ctx.strokeRect(padL, padY, fw, fh);
 
   ctx.strokeStyle = 'rgba(208, 172, 96, 0.28)';
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(padL + 12, padY + 12, fw - 24, fh - 24);
+  ctx.lineWidth = 1.5 * s;
+  ctx.strokeRect(padL + 12 * s, padY + 12 * s, fw - 24 * s, fh - 24 * s);
 
   const cx = padL + fw / 2;
-
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
   if (kind === 'front-cover') {
-    ctx.font = '600 20px "JetBrains Mono", monospace';
+    ctx.font = `600 ${Math.round(20 * s)}px "JetBrains Mono", monospace`;
     ctx.fillStyle = 'rgba(212, 176, 102, 0.88)';
-    ctx.fillText('PERATURAN RESMI', cx, padY + 64);
+    ctx.fillText('PERATURAN RESMI', cx, padY + 64 * s);
   }
 
-  // Logo medallion
-  const logoSize = 166;
-  const ly = kind === 'front-cover' ? h * 0.41 : h * 0.42;
+  const logoSize = 166 * s;
+  const ly = h * (kind === 'front-cover' ? 0.41 : 0.42);
   ctx.save();
   ctx.beginPath();
-  ctx.roundRect(cx - logoSize / 2 - 6, ly - logoSize / 2 - 6, logoSize + 12, logoSize + 12, 30);
+  ctx.roundRect(cx - logoSize / 2 - 6 * s, ly - logoSize / 2 - 6 * s, logoSize + 12 * s, logoSize + 12 * s, 30 * s);
   ctx.fillStyle = '#9c7738';
   ctx.fill();
   ctx.beginPath();
-  ctx.roundRect(cx - logoSize / 2, ly - logoSize / 2, logoSize, logoSize, 24);
+  ctx.roundRect(cx - logoSize / 2, ly - logoSize / 2, logoSize, logoSize, 24 * s);
   ctx.clip();
   if (assets.logo) {
     ctx.filter = 'sepia(22%) contrast(96%)';
@@ -126,36 +280,34 @@ function drawCoverCanvas(canvas, kind, assets) {
   }
   ctx.restore();
 
-  // Horizontal brass rule
-  const ruleY1 = ly + logoSize / 2 + 46;
-  const grad1 = ctx.createLinearGradient(cx - 110, 0, cx + 110, 0);
+  const ruleY1 = ly + logoSize / 2 + 46 * s;
+  const grad1 = ctx.createLinearGradient(cx - 110 * s, 0, cx + 110 * s, 0);
   grad1.addColorStop(0, 'rgba(208,172,96,0)');
   grad1.addColorStop(0.5, 'rgba(208,172,96,0.9)');
   grad1.addColorStop(1, 'rgba(208,172,96,0)');
   ctx.fillStyle = grad1;
-  ctx.fillRect(cx - 110, ruleY1, 220, 2);
+  ctx.fillRect(cx - 110 * s, ruleY1, 220 * s, 2 * s);
 
-  // Embossed Title
-  ctx.font = '700 60px "Cormorant Garamond", Georgia, serif';
+  ctx.font = `700 ${Math.round(60 * s)}px "Cormorant Garamond", Georgia, serif`;
   ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
-  ctx.fillText('RULES NUSANTARA', cx + 2, ruleY1 + 66);
+  ctx.fillText('RULES NUSANTARA', cx + 2 * s, ruleY1 + 66 * s);
   ctx.fillStyle = '#eed9aa';
-  ctx.fillText('RULES NUSANTARA', cx, ruleY1 + 64);
+  ctx.fillText('RULES NUSANTARA', cx, ruleY1 + 64 * s);
 
-  ctx.fillRect(cx - 110, ruleY1 + 122, 220, 2);
+  ctx.fillRect(cx - 110 * s, ruleY1 + 122 * s, 220 * s, 2 * s);
 
   if (kind === 'front-cover') {
-    ctx.font = '600 20px "Plus Jakarta Sans", sans-serif';
+    ctx.font = `600 ${Math.round(20 * s)}px "Plus Jakarta Sans", sans-serif`;
     ctx.fillStyle = 'rgba(218, 194, 144, 0.9)';
-    ctx.fillText('NUSANTARA INDONESIA ROBLOX ROLEPLAY', cx, h - padY - 72);
+    ctx.fillText('NUSANTARA INDONESIA ROBLOX ROLEPLAY', cx, h - padY - 72 * s);
 
-    ctx.font = 'italic 22px "EB Garamond", Georgia, serif';
+    ctx.font = `italic ${Math.round(22 * s)}px "EB Garamond", Georgia, serif`;
     ctx.fillStyle = 'rgba(208, 172, 96, 0.85)';
-    ctx.fillText('Ketuk atau geser sampul untuk membuka →', cx, h - padY - 34);
+    ctx.fillText('Ketuk atau tarik sampul untuk membuka →', cx, h - padY - 34 * s);
   } else {
-    ctx.font = 'italic 24px "EB Garamond", Georgia, serif';
+    ctx.font = `italic ${Math.round(24 * s)}px "EB Garamond", Georgia, serif`;
     ctx.fillStyle = 'rgba(216, 190, 140, 0.82)';
-    ctx.fillText('Menjaga Persatuan, Menegakkan Ketertiban', cx, ruleY1 + 178);
+    ctx.fillText('Menjaga Persatuan, Menegakkan Ketertiban', cx, ruleY1 + 178 * s);
   }
 }
 
@@ -163,44 +315,46 @@ function drawEndpaperCanvas(canvas, kind, assets) {
   const ctx = canvas.getContext('2d');
   const w = canvas.width;
   const h = canvas.height;
-  const g = ctx.createRadialGradient(w * 0.5, h * 0.5, 40, w * 0.5, h * 0.5, w * 0.8);
+  const s = w / 860;
+  const g = ctx.createRadialGradient(w * 0.5, h * 0.5, 40 * s, w * 0.5, h * 0.5, w * 0.8);
   g.addColorStop(0, '#2e190d');
   g.addColorStop(1, '#160b05');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, w, h);
 
   ctx.strokeStyle = 'rgba(201, 165, 90, 0.34)';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(42, 42, w - 84, h - 84);
+  ctx.lineWidth = 2 * s;
+  ctx.strokeRect(42 * s, 42 * s, w - 84 * s, h - 84 * s);
 
   if (assets.logo) {
     ctx.save();
     ctx.globalAlpha = 0.22;
     ctx.beginPath();
-    ctx.roundRect(w / 2 - 74, h / 2 - 110, 148, 148, 26);
+    ctx.roundRect(w / 2 - 74 * s, h / 2 - 110 * s, 148 * s, 148 * s, 26 * s);
     ctx.clip();
     ctx.filter = 'sepia(50%)';
-    ctx.drawImage(assets.logo, w / 2 - 74, h / 2 - 110, 148, 148);
+    ctx.drawImage(assets.logo, w / 2 - 74 * s, h / 2 - 110 * s, 148 * s, 148 * s);
     ctx.restore();
   }
 
   ctx.textAlign = 'center';
   ctx.fillStyle = 'rgba(208, 172, 96, 0.8)';
-  ctx.font = '700 32px "Cormorant Garamond", Georgia, serif';
+  ctx.font = `700 ${Math.round(32 * s)}px "Cormorant Garamond", Georgia, serif`;
   ctx.fillText(
     kind === 'endpaper-front' ? 'RULES NUSANTARA' : 'AKHIR DOKUMEN',
     w / 2,
-    h / 2 + 88
+    h / 2 + 88 * s
   );
-  ctx.font = '500 18px "JetBrains Mono", monospace';
+  ctx.font = `500 ${Math.round(18 * s)}px "JetBrains Mono", monospace`;
   ctx.fillStyle = 'rgba(176, 146, 92, 0.7)';
-  ctx.fillText('NUSANTARA INDONESIA ROBLOX ROLEPLAY', w / 2, h / 2 + 124);
+  ctx.fillText('NUSANTARA INDONESIA ROBLOX ROLEPLAY', w / 2, h / 2 + 124 * s);
 }
 
 function drawPaperPageCanvas(canvas, pageObj, side, assets, regulation, totalPages) {
   const ctx = canvas.getContext('2d');
   const w = canvas.width;
   const h = canvas.height;
+  const s = w / 860;
 
   const bgImg = side === 'left' ? assets.paperLeft : assets.paperRight;
   if (bgImg) {
@@ -210,56 +364,56 @@ function drawPaperPageCanvas(canvas, pageObj, side, assets, regulation, totalPag
     ctx.fillRect(0, 0, w, h);
   }
 
-  const marginLeft = side === 'left' ? 54 : 68;
-  const marginRight = side === 'left' ? 68 : 54;
+  const marginLeft = (side === 'left' ? 54 : 68) * s;
+  const marginRight = (side === 'left' ? 68 : 54) * s;
   const contentW = w - marginLeft - marginRight;
 
   if (pageObj.kind === 'muka-surat') {
     ctx.strokeStyle = 'rgba(74, 53, 30, 0.42)';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(marginLeft, 54, contentW, h - 108);
-    ctx.lineWidth = 1;
-    ctx.strokeRect(marginLeft + 10, 64, contentW - 20, h - 128);
+    ctx.lineWidth = 3 * s;
+    ctx.strokeRect(marginLeft, 54 * s, contentW, h - 108 * s);
+    ctx.lineWidth = 1 * s;
+    ctx.strokeRect(marginLeft + 10 * s, 64 * s, contentW - 20 * s, h - 128 * s);
 
     const cx = marginLeft + contentW / 2;
     if (assets.logo) {
       ctx.save();
       ctx.beginPath();
-      ctx.roundRect(cx - 56, h * 0.22, 112, 112, 22);
+      ctx.roundRect(cx - 56 * s, h * 0.22, 112 * s, 112 * s, 22 * s);
       ctx.clip();
       ctx.filter = 'sepia(30%)';
-      ctx.drawImage(assets.logo, cx - 56, h * 0.22, 112, 112);
+      ctx.drawImage(assets.logo, cx - 56 * s, h * 0.22, 112 * s, 112 * s);
       ctx.restore();
     }
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#632010';
-    ctx.font = '700 18px "Plus Jakarta Sans", sans-serif';
+    ctx.font = `700 ${Math.round(18 * s)}px "Plus Jakarta Sans", sans-serif`;
     ctx.fillText('PERATURAN RESMI KOMUNITAS', cx, h * 0.37);
 
     ctx.fillStyle = '#22150b';
-    ctx.font = '700 50px "Cormorant Garamond", Georgia, serif';
+    ctx.font = `700 ${Math.round(50 * s)}px "Cormorant Garamond", Georgia, serif`;
     ctx.fillText('RULES NUSANTARA', cx, h * 0.435);
 
     ctx.fillStyle = '#412d1a';
-    ctx.font = '600 25px "EB Garamond", Georgia, serif';
+    ctx.font = `600 ${Math.round(25 * s)}px "EB Garamond", Georgia, serif`;
     ctx.fillText('Nusantara Indonesia Roblox Roleplay (NIRR)', cx, h * 0.485);
 
     ctx.fillStyle = 'rgba(74, 53, 30, 0.45)';
-    ctx.fillRect(cx - 95, h * 0.535, 190, 2);
+    ctx.fillRect(cx - 95 * s, h * 0.535, 190 * s, 2 * s);
 
     ctx.fillStyle = '#322114';
-    ctx.font = '700 24px "EB Garamond", Georgia, serif';
+    ctx.font = `700 ${Math.round(24 * s)}px "EB Garamond", Georgia, serif`;
     ctx.fillText('Ditetapkan oleh:', cx, h * 0.59);
-    ctx.font = '400 24px "EB Garamond", Georgia, serif';
+    ctx.font = `400 ${Math.round(24 * s)}px "EB Garamond", Georgia, serif`;
     ctx.fillText(regulation.enactedBy || 'Founder & Co-Founder NIRR', cx, h * 0.625);
 
-    ctx.font = '700 24px "EB Garamond", Georgia, serif';
+    ctx.font = `700 ${Math.round(24 * s)}px "EB Garamond", Georgia, serif`;
     ctx.fillText('Edisi Resmi:', cx, h * 0.685);
-    ctx.font = '400 24px "EB Garamond", Georgia, serif';
+    ctx.font = `400 ${Math.round(24 * s)}px "EB Garamond", Georgia, serif`;
     ctx.fillText(regulation.enactedDate || 'Nusantara Emas V5', cx, h * 0.72);
 
-    ctx.font = 'italic 22px "EB Garamond", Georgia, serif';
+    ctx.font = `italic ${Math.round(22 * s)}px "EB Garamond", Georgia, serif`;
     ctx.fillStyle = '#4f3924';
     ctx.fillText(
       `${regulation.stats?.babCount || 15} BAB • ${regulation.stats?.pasalCount || 23} Pasal • ${totalPages} Halaman`,
@@ -269,78 +423,75 @@ function drawPaperPageCanvas(canvas, pageObj, side, assets, regulation, totalPag
     return;
   }
 
-  // Running top header
   ctx.textAlign = 'left';
   ctx.fillStyle = '#5c4630';
-  ctx.font = '700 17px "Plus Jakarta Sans", sans-serif';
+  ctx.font = `700 ${Math.round(17 * s)}px "Plus Jakarta Sans", sans-serif`;
   const hdrTitle =
     pageObj.kind === 'toc' ? 'RULES NUSANTARA' : (pageObj.sectionTitle || 'RULES NUSANTARA').toUpperCase();
-  ctx.fillText(hdrTitle.slice(0, 44), marginLeft, 66);
+  ctx.fillText(hdrTitle.slice(0, 44), marginLeft, 66 * s);
 
   ctx.textAlign = 'right';
-  ctx.fillText(pageObj.kind === 'toc' ? 'DAFTAR ISI' : 'NIRR', w - marginRight, 66);
+  ctx.fillText(pageObj.kind === 'toc' ? 'DAFTAR ISI' : 'NIRR', w - marginRight, 66 * s);
 
   ctx.fillStyle = 'rgba(74, 53, 30, 0.28)';
-  ctx.fillRect(marginLeft, 82, contentW, 2);
+  ctx.fillRect(marginLeft, 82 * s, contentW, 2 * s);
 
-  // Footer
   ctx.fillStyle = 'rgba(74, 53, 30, 0.2)';
-  ctx.fillRect(marginLeft, h - 78, contentW, 1.5);
-  ctx.font = '500 18px "JetBrains Mono", monospace';
+  ctx.fillRect(marginLeft, h - 78 * s, contentW, 1.5 * s);
+  ctx.font = `500 ${Math.round(18 * s)}px "JetBrains Mono", monospace`;
   ctx.fillStyle = '#5c4630';
   ctx.textAlign = 'left';
   ctx.fillText(
     pageObj.pageNum % 2 === 0 ? `Hal. ${pageObj.pageNum}` : 'Rules Nusantara',
     marginLeft,
-    h - 48
+    h - 48 * s
   );
   ctx.textAlign = 'right';
-  ctx.fillText(pageObj.pageNum % 2 === 1 ? `Hal. ${pageObj.pageNum}` : 'NIRR', w - marginRight, h - 48);
+  ctx.fillText(pageObj.pageNum % 2 === 1 ? `Hal. ${pageObj.pageNum}` : 'NIRR', w - marginRight, h - 48 * s);
 
   if (pageObj.kind === 'toc') {
     const cx = marginLeft + contentW / 2;
     ctx.textAlign = 'center';
     ctx.fillStyle = '#22150b';
-    ctx.font = '700 34px "Cormorant Garamond", Georgia, serif';
-    ctx.fillText('DAFTAR ISI', cx, 134);
+    ctx.font = `700 ${Math.round(34 * s)}px "Cormorant Garamond", Georgia, serif`;
+    ctx.fillText('DAFTAR ISI', cx, 134 * s);
 
-    let y = 186;
+    let y = 186 * s;
     const entries = regulation.toc || [];
     for (let idx = 0; idx < entries.length; idx++) {
       const entry = entries[idx];
-      ctx.font = '500 22px "EB Garamond", Georgia, serif';
+      ctx.font = `500 ${Math.round(22 * s)}px "EB Garamond", Georgia, serif`;
       ctx.fillStyle = '#28190d';
       ctx.textAlign = 'left';
       let lbl = entry.label;
-      while (lbl.length > 10 && ctx.measureText(lbl).width > contentW - 105) {
+      while (lbl.length > 10 && ctx.measureText(lbl).width > contentW - 105 * s) {
         lbl = `${lbl.slice(0, -2)}…`;
       }
-      ctx.fillText(lbl, marginLeft + 4, y);
+      ctx.fillText(lbl, marginLeft + 4 * s, y);
 
-      ctx.font = '500 19px "JetBrains Mono", monospace';
+      ctx.font = `500 ${Math.round(19 * s)}px "JetBrains Mono", monospace`;
       ctx.fillStyle = '#523d28';
       ctx.textAlign = 'right';
-      ctx.fillText(`Hal. ${entry.page}`, w - marginRight - 4, y);
+      ctx.fillText(`Hal. ${entry.page}`, w - marginRight - 4 * s, y);
 
       ctx.fillStyle = 'rgba(74, 53, 30, 0.22)';
-      ctx.fillRect(marginLeft, y + 14, contentW, 1);
-      y += 54;
+      ctx.fillRect(marginLeft, y + 14 * s, contentW, 1 * s);
+      y += 54 * s;
     }
     return;
   }
 
-  // Content & Archive Note rendering
-  let y = 128;
-  const maxY = h - 102;
+  let y = 128 * s;
+  const maxY = h - 102 * s;
   const blocks = pageObj.blocks || [];
 
   if (pageObj.isArchiveNote) {
     y = h * 0.42;
     ctx.textAlign = 'center';
     ctx.fillStyle = '#22150b';
-    ctx.font = '700 32px "Cormorant Garamond", Georgia, serif';
+    ctx.font = `700 ${Math.round(32 * s)}px "Cormorant Garamond", Georgia, serif`;
     ctx.fillText('CATATAN RESMI', marginLeft + contentW / 2, y);
-    y += 48;
+    y += 48 * s;
   }
 
   for (let i = 0; i < blocks.length; i++) {
@@ -348,74 +499,74 @@ function drawPaperPageCanvas(canvas, pageObj, side, assets, regulation, totalPag
     if (y > maxY) break;
 
     if (b.type === 'bab') {
-      y += 10;
+      y += 10 * s;
       ctx.fillStyle = 'rgba(74, 53, 30, 0.26)';
-      ctx.fillRect(marginLeft, y - 24, contentW, 1.5);
+      ctx.fillRect(marginLeft, y - 24 * s, contentW, 1.5 * s);
 
       ctx.textAlign = 'center';
       ctx.fillStyle = '#22150b';
-      ctx.font = '700 32px "Cormorant Garamond", Georgia, serif';
-      ctx.fillText(b.text, marginLeft + contentW / 2, y + 6);
-      y += 38;
+      ctx.font = `700 ${Math.round(32 * s)}px "Cormorant Garamond", Georgia, serif`;
+      ctx.fillText(b.text, marginLeft + contentW / 2, y + 6 * s);
+      y += 38 * s;
 
       if (b.subtitle) {
         ctx.fillStyle = '#632010';
-        ctx.font = '700 22px "Plus Jakarta Sans", sans-serif';
-        const subLines = wrapLines(ctx, b.subtitle.toUpperCase(), contentW - 24);
+        ctx.font = `700 ${Math.round(22 * s)}px "Plus Jakarta Sans", sans-serif`;
+        const subLines = wrapLines(ctx, b.subtitle.toUpperCase(), contentW - 24 * s);
         for (const sl of subLines) {
           ctx.fillText(sl, marginLeft + contentW / 2, y);
-          y += 28;
+          y += 28 * s;
         }
       }
       ctx.fillStyle = 'rgba(74, 53, 30, 0.26)';
-      ctx.fillRect(marginLeft, y - 8, contentW, 1.5);
-      y += 18;
+      ctx.fillRect(marginLeft, y - 8 * s, contentW, 1.5 * s);
+      y += 18 * s;
     } else if (b.type === 'pasal') {
-      y += 10;
+      y += 10 * s;
       ctx.textAlign = 'left';
       ctx.fillStyle = '#22150b';
-      ctx.font = '700 26px "EB Garamond", Georgia, serif';
+      ctx.font = `700 ${Math.round(26 * s)}px "EB Garamond", Georgia, serif`;
       const lines = wrapLines(ctx, b.text, contentW);
       for (const l of lines) {
         if (y > maxY) break;
         ctx.fillText(l, marginLeft, y);
-        y += 32;
+        y += 32 * s;
       }
-      y += 6;
+      y += 6 * s;
     } else if (b.type === 'signature') {
-      y += 6;
+      y += 6 * s;
       ctx.textAlign = 'center';
       ctx.fillStyle = '#29190c';
-      ctx.font = '600 24px "EB Garamond", Georgia, serif';
-      const lines = wrapLines(ctx, b.text, contentW - 20);
+      ctx.font = `600 ${Math.round(24 * s)}px "EB Garamond", Georgia, serif`;
+      const lines = wrapLines(ctx, b.text, contentW - 20 * s);
       for (const l of lines) {
         if (y > maxY) break;
         ctx.fillText(l, marginLeft + contentW / 2, y);
-        y += 30;
+        y += 30 * s;
       }
-      y += 4;
+      y += 4 * s;
     } else if (b.type === 'item') {
       ctx.textAlign = 'left';
       ctx.fillStyle = '#2e1e11';
-      ctx.font = '400 25.5px "EB Garamond", Georgia, serif';
-      const lines = wrapLines(ctx, b.text, contentW - 18);
+      ctx.font = `400 ${Math.round(25.5 * s)}px "EB Garamond", Georgia, serif`;
+      const lines = wrapLines(ctx, b.text, contentW - 18 * s);
       for (const l of lines) {
         if (y > maxY) break;
-        ctx.fillText(l, marginLeft + 18, y);
-        y += 33;
+        ctx.fillText(l, marginLeft + 18 * s, y);
+        y += 33 * s;
       }
-      y += 7;
+      y += 7 * s;
     } else {
       ctx.textAlign = 'left';
       ctx.fillStyle = '#2e1e11';
-      ctx.font = '400 26px "EB Garamond", Georgia, serif';
+      ctx.font = `400 ${Math.round(26 * s)}px "EB Garamond", Georgia, serif`;
       const lines = wrapLines(ctx, b.text, contentW);
       for (const l of lines) {
         if (y > maxY) break;
         ctx.fillText(l, marginLeft, y);
-        y += 34;
+        y += 34 * s;
       }
-      y += 10;
+      y += 10 * s;
     }
   }
 }
@@ -424,7 +575,6 @@ export default function RulesBook3D({ regulation }) {
   const containerRef = useRef(null);
   const [pageStatus, setPageStatus] = useState('Sampul Depan');
 
-  // Build ordered even list of book faces
   const bookPages = useMemo(() => {
     const list = [
       { kind: 'front-cover', pageNum: 1, title: 'Sampul Depan' },
@@ -465,65 +615,76 @@ export default function RulesBook3D({ regulation }) {
     let disposed = false;
     let rafId = 0;
 
-    // Scene, Camera & WebGL Renderer
-    const scene = new THREE.Scene();
     const initW = Math.max(300, el.clientWidth);
     const initH = Math.max(360, el.clientHeight);
+    const initIsMobile = initW < 768;
+    const texW = initIsMobile ? 768 : 980;
+    const texH = Math.round((texW * 1182) / 860);
 
+    const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(38, initW / initH, 0.1, 40);
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      alpha: true,
+      powerPreference: 'high-performance'
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, initIsMobile ? 1.75 : 2));
     renderer.setSize(initW, initH);
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.enabled = false;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.06;
+    renderer.toneMappingExposure = 1.05;
+    renderer.domElement.style.touchAction = 'none';
     el.innerHTML = '';
     el.appendChild(renderer.domElement);
 
-    // Rich 3D Studio Lighting for Physical Depth
-    const ambientLight = new THREE.AmbientLight(0xfff5e4, 0.85);
+    const ambientLight = new THREE.AmbientLight(0xfff4e0, 0.92);
     scene.add(ambientLight);
 
-    const hemiLight = new THREE.HemisphereLight(0xffe8c2, 0x101c30, 0.72);
+    const hemiLight = new THREE.HemisphereLight(0xffebd0, 0x101c30, 0.72);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight(0xfff1dc, 1.55);
-    keyLight.position.set(2.4, 4.2, 6.4);
-    keyLight.castShadow = true;
-    keyLight.shadow.mapSize.set(1024, 1024);
-    keyLight.shadow.bias = -0.0005;
+    const keyLight = new THREE.DirectionalLight(0xfff1dc, 1.38);
+    keyLight.position.set(2.4, 4.0, 6.2);
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x8bc6ff, 0.52);
-    rimLight.position.set(-4.5, -2.5, -3.5);
+    const rimLight = new THREE.DirectionalLight(0x88c4ff, 0.45);
+    rimLight.position.set(-4.2, -2.0, -3.2);
     scene.add(rimLight);
 
-    // Subtle desk contact shadow plane
-    const shadowPlaneGeo = new THREE.PlaneGeometry(14, 14);
-    const shadowPlaneMat = new THREE.ShadowMaterial({ opacity: 0.34 });
-    const shadowPlane = new THREE.Mesh(shadowPlaneGeo, shadowPlaneMat);
-    shadowPlane.position.set(0, 0, -0.58);
-    shadowPlane.receiveShadow = true;
-    scene.add(shadowPlane);
+    // Soft floating radial contact shadow underneath the book (clean, zero bugs!)
+    const contactShadowTex = createSoftContactShadowTexture();
+    const contactShadowGeo = new THREE.PlaneGeometry(5.8, 4.2);
+    const contactShadowMat = new THREE.MeshBasicMaterial({
+      map: contactShadowTex,
+      transparent: true,
+      depthWrite: false,
+      opacity: 0.78
+    });
+    const contactShadowMesh = new THREE.Mesh(contactShadowGeo, contactShadowMat);
+    contactShadowMesh.position.set(0, -0.06, -0.46);
+    scene.add(contactShadowMesh);
 
-    // Texture cache (on-demand Canvas textures with LRU eviction so mobile GPU RAM stays tiny!)
     const assets = { leatherFront: null, leatherBack: null, paperLeft: null, paperRight: null, logo: null };
     const texCache = new Map();
-    const fallbackWhite = new THREE.DataTexture(new Uint8Array([207, 186, 143, 255]), 1, 1);
-    fallbackWhite.colorSpace = THREE.SRGBColorSpace;
-    fallbackWhite.needsUpdate = true;
+    const fallbackPaper = new THREE.DataTexture(new Uint8Array([207, 186, 143, 255]), 1, 1);
+    fallbackPaper.colorSpace = THREE.SRGBColorSpace;
+    fallbackPaper.needsUpdate = true;
 
     const getPageTexture = (pageIdx, sideHint) => {
-      if (pageIdx < 0 || pageIdx >= bookPages.length) return fallbackWhite;
+      if (pageIdx < 0 || pageIdx >= bookPages.length) return fallbackPaper;
       const pg = bookPages[pageIdx];
       const side = sideHint || (pageIdx % 2 === 1 ? 'left' : 'right');
       const key = `${pageIdx}:${side}`;
-      if (texCache.has(key)) return texCache.get(key);
+      if (texCache.has(key)) {
+        const existing = texCache.get(key);
+        texCache.delete(key);
+        texCache.set(key, existing);
+        return existing;
+      }
 
       const canvas = document.createElement('canvas');
-      canvas.width = TEX_W;
-      canvas.height = TEX_H;
+      canvas.width = texW;
+      canvas.height = texH;
       if (pg.kind === 'front-cover' || pg.kind === 'back-cover') {
         drawCoverCanvas(canvas, pg.kind, assets);
       } else if (pg.kind === 'endpaper-front' || pg.kind === 'endpaper-back') {
@@ -534,12 +695,11 @@ export default function RulesBook3D({ regulation }) {
 
       const tex = new THREE.CanvasTexture(canvas);
       tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
       tex.needsUpdate = true;
       texCache.set(key, tex);
 
-      // Keep cache lean (max ~16 textures in GPU RAM)
-      if (texCache.size > 16) {
+      if (texCache.size > 18) {
         const oldestKey = texCache.keys().next().value;
         texCache.get(oldestKey)?.dispose();
         texCache.delete(oldestKey);
@@ -547,19 +707,38 @@ export default function RulesBook3D({ regulation }) {
       return tex;
     };
 
+    const prewarmQueue = [];
+    let warmTimer = 0;
+    const scheduleWarm = () => {
+      if (disposed || prewarmQueue.length === 0) {
+        warmTimer = 0;
+        return;
+      }
+      const nextIdx = prewarmQueue.shift();
+      getPageTexture(nextIdx);
+      warmTimer = window.setTimeout(scheduleWarm, 24);
+    };
+
     const prewarmAround = (spread) => {
       const start = Math.max(0, spread * 2 - 4);
       const end = Math.min(bookPages.length - 1, spread * 2 + 5);
       for (let idx = start; idx <= end; idx++) {
-        getPageTexture(idx);
+        if (!texCache.has(`${idx}:${idx % 2 === 1 ? 'left' : 'right'}`)) {
+          prewarmQueue.push(idx);
+        }
+      }
+      if (!warmTimer && prewarmQueue.length > 0) {
+        warmTimer = window.setTimeout(scheduleWarm, 24);
       }
     };
 
-    // === Construct Physical 3D Book Assembly ===
+    // === Construct Physical 3D Book with Curved Spine & Arched Open Pages ===
     const bookRoot = new THREE.Group();
     scene.add(bookRoot);
 
     const paperEdgeTex = createPaperEdgeTexture();
+    const initialSpineTex = createSpineTexture(null);
+
     const leatherBoardMat = new THREE.MeshStandardMaterial({
       color: 0x2b170b,
       roughness: 0.78,
@@ -571,17 +750,17 @@ export default function RulesBook3D({ regulation }) {
       metalness: 0.02
     });
 
-    // 1. Front Cover Pivot (at spine x=0, swings 0 -> -Math.PI + 0.03)
+    // 1. Front Cover Pivot
     const frontCoverPivot = new THREE.Group();
     bookRoot.add(frontCoverPivot);
 
     const frontFaceMat = new THREE.MeshStandardMaterial({
-      map: fallbackWhite,
+      map: fallbackPaper,
       roughness: 0.72,
       metalness: 0.08
     });
     const frontInnerMat = new THREE.MeshStandardMaterial({
-      map: fallbackWhite,
+      map: fallbackPaper,
       roughness: 0.8,
       metalness: 0.04
     });
@@ -595,21 +774,19 @@ export default function RulesBook3D({ regulation }) {
       frontInnerMat
     ]);
     frontCoverMesh.position.set(COVER_W / 2, 0, 0);
-    frontCoverMesh.castShadow = true;
-    frontCoverMesh.receiveShadow = true;
     frontCoverPivot.add(frontCoverMesh);
 
-    // 2. Back Cover Pivot (spine hinge, closes flat or turns up when closed at back)
+    // 2. Back Cover Pivot
     const backCoverPivot = new THREE.Group();
     bookRoot.add(backCoverPivot);
 
     const backInnerMat = new THREE.MeshStandardMaterial({
-      map: fallbackWhite,
+      map: fallbackPaper,
       roughness: 0.8,
       metalness: 0.04
     });
     const backOuterMat = new THREE.MeshStandardMaterial({
-      map: fallbackWhite,
+      map: fallbackPaper,
       roughness: 0.72,
       metalness: 0.08
     });
@@ -623,35 +800,45 @@ export default function RulesBook3D({ regulation }) {
       backOuterMat
     ]);
     backCoverMesh.position.set(COVER_W / 2, 0, 0);
-    backCoverMesh.castShadow = true;
-    backCoverMesh.receiveShadow = true;
     backCoverPivot.add(backCoverMesh);
 
-    // 3. 3D Spine Strip bridging Front & Back covers
+    // 3. Cylindrical Ribbed Leather Spine
     const spineMat = new THREE.MeshStandardMaterial({
-      color: 0x2e180c,
-      roughness: 0.74,
+      map: initialSpineTex,
+      roughness: 0.7,
       metalness: 0.1
     });
-    const spineGeo = new THREE.BoxGeometry(0.06, COVER_H, BLOCK_THICK + COVER_THICK * 2);
+    const spineRadius = (BLOCK_THICK + COVER_THICK * 2) * 0.5;
+    const spineGeo = new THREE.CylinderGeometry(
+      spineRadius,
+      spineRadius,
+      COVER_H,
+      18,
+      1,
+      false,
+      Math.PI * 0.5,
+      Math.PI
+    );
     const spineMesh = new THREE.Mesh(spineGeo, spineMat);
-    spineMesh.castShadow = true;
+    spineMesh.rotation.y = Math.PI * 0.5;
     bookRoot.add(spineMesh);
 
-    // 4. Right Stack & Left Stack (dynamic thickness as pages turn!)
+    // 4. Arched 3D Paper Stacks (Closed Solid Stack + Curved Open Right & Left Stacks!)
     const rightPageFaceMat = new THREE.MeshStandardMaterial({
-      map: fallbackWhite,
+      map: fallbackPaper,
+      vertexColors: true,
       roughness: 0.9,
       metalness: 0.01
     });
     const leftPageFaceMat = new THREE.MeshStandardMaterial({
-      map: fallbackWhite,
+      map: fallbackPaper,
+      vertexColors: true,
       roughness: 0.9,
       metalness: 0.01
     });
 
-    const stackGeo = new THREE.BoxGeometry(PAGE_W, PAGE_H, 1);
-    const rightStackMesh = new THREE.Mesh(stackGeo, [
+    const closedBlockGeo = new THREE.BoxGeometry(PAGE_W, PAGE_H, 1);
+    const closedRightBlock = new THREE.Mesh(closedBlockGeo, [
       edgeMat,
       edgeMat,
       edgeMat,
@@ -659,11 +846,9 @@ export default function RulesBook3D({ regulation }) {
       rightPageFaceMat,
       edgeMat
     ]);
-    rightStackMesh.castShadow = true;
-    rightStackMesh.receiveShadow = true;
-    bookRoot.add(rightStackMesh);
+    bookRoot.add(closedRightBlock);
 
-    const leftStackMesh = new THREE.Mesh(stackGeo, [
+    const closedLeftBlock = new THREE.Mesh(closedBlockGeo, [
       edgeMat,
       edgeMat,
       edgeMat,
@@ -671,36 +856,52 @@ export default function RulesBook3D({ regulation }) {
       leftPageFaceMat,
       edgeMat
     ]);
-    leftStackMesh.castShadow = true;
-    leftStackMesh.receiveShadow = true;
-    bookRoot.add(leftStackMesh);
+    bookRoot.add(closedLeftBlock);
 
-    // 5. Real-Time Curved 3D Turning Page Mesh (front + back surfaces curved synchronously!)
-    const SEGS_X = 28;
-    const SEGS_Y = 12;
+    const rightArchGroup = new THREE.Group();
+    const leftArchGroup = new THREE.Group();
+    bookRoot.add(rightArchGroup);
+    bookRoot.add(leftArchGroup);
+
+    const archedRightGeo = createArchedPageBlockGeometry('right');
+    const archedLeftGeo = createArchedPageBlockGeometry('left');
+    const rightSkirtGeo = createArchedSkirtGeometry('right');
+    const leftSkirtGeo = createArchedSkirtGeometry('left');
+
+    const rightArchedTop = new THREE.Mesh(archedRightGeo, rightPageFaceMat);
+    const rightArchedSkirt = new THREE.Mesh(rightSkirtGeo, edgeMat);
+    rightArchGroup.add(rightArchedTop);
+    rightArchGroup.add(rightArchedSkirt);
+
+    const leftArchedTop = new THREE.Mesh(archedLeftGeo, leftPageFaceMat);
+    const leftArchedSkirt = new THREE.Mesh(leftSkirtGeo, edgeMat);
+    leftArchGroup.add(leftArchedTop);
+    leftArchGroup.add(leftArchedSkirt);
+
+    // 5. Real-Time Curved 3D Turning Page Mesh (smoothly blends into resting arch!)
+    const SEGS_X = 32;
+    const SEGS_Y = 10;
     const turnGroup = new THREE.Group();
     turnGroup.visible = false;
     bookRoot.add(turnGroup);
 
     const turnFrontGeo = new THREE.PlaneGeometry(PAGE_W, PAGE_H, SEGS_X, SEGS_Y);
     const turnBackGeo = new THREE.PlaneGeometry(PAGE_W, PAGE_H, SEGS_X, SEGS_Y);
-    // Flip horizontal UVs on back face so text reads forward (left-to-right) when folded to the left spread!
     const backUv = turnBackGeo.attributes.uv;
     for (let i = 0; i < backUv.count; i++) {
       backUv.setX(i, 1 - backUv.getX(i));
     }
     backUv.needsUpdate = true;
-    // Store rest UVs (0..1 across width & -0.5..0.5 across height)
     const restFrontPos = new Float32Array(turnFrontGeo.attributes.position.array);
 
     const turnFrontMat = new THREE.MeshStandardMaterial({
-      map: fallbackWhite,
+      map: fallbackPaper,
       roughness: 0.88,
       metalness: 0.01,
       side: THREE.FrontSide
     });
     const turnBackMat = new THREE.MeshStandardMaterial({
-      map: fallbackWhite,
+      map: fallbackPaper,
       roughness: 0.88,
       metalness: 0.01,
       side: THREE.BackSide
@@ -708,80 +909,93 @@ export default function RulesBook3D({ regulation }) {
 
     const turnFrontMesh = new THREE.Mesh(turnFrontGeo, turnFrontMat);
     const turnBackMesh = new THREE.Mesh(turnBackGeo, turnBackMat);
-    turnFrontMesh.castShadow = true;
-    turnFrontMesh.receiveShadow = true;
-    turnBackMesh.castShadow = true;
-    turnBackMesh.receiveShadow = true;
     turnGroup.add(turnFrontMesh);
     turnGroup.add(turnBackMesh);
 
-    // Deform vertices along cylindrical spine curve + natural corner peel wave!
+    const flipShadowGeo = new THREE.PlaneGeometry(PAGE_W * 0.85, PAGE_H * 0.96);
+    const flipShadowMat = new THREE.MeshBasicMaterial({
+      color: 0x090502,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false
+    });
+    const flipShadowMesh = new THREE.Mesh(flipShadowGeo, flipShadowMat);
+    turnGroup.add(flipShadowMesh);
+
     function updateCurvedPage(progress, zBase, cornerBias = -0.35) {
       const fPos = turnFrontGeo.attributes.position;
       const bPos = turnBackGeo.attributes.position;
 
-      const clamped = Math.max(0, Math.min(1, progress));
-      // Flip angle sweeps from 0 (right) -> -PI (left)
+      const clamped = Math.max(0.001, Math.min(0.999, progress));
       const baseTheta = -clamped * Math.PI;
       const archBell = Math.sin(clamped * Math.PI);
 
       for (let i = 0; i < fPos.count; i++) {
-        const origX = restFrontPos[i * 3]; // -PAGE_W/2 .. +PAGE_W/2
-        const origY = restFrontPos[i * 3 + 1]; // -PAGE_H/2 .. +PAGE_H/2
+        const origX = restFrontPos[i * 3];
+        const origY = restFrontPos[i * 3 + 1];
 
-        const u = (origX + PAGE_W / 2) / PAGE_W; // 0 (spine) -> 1 (outer edge)
-        const v = origY / (PAGE_H / 2); // -1 .. +1 vertical
+        const u = (origX + PAGE_W / 2) / PAGE_W;
+        const v = origY / (PAGE_H / 2);
 
-        // Corner lag creates natural diagonal flexible paper curl!
-        const verticalDrag = (1 + cornerBias * v) * 0.22;
+        const verticalDrag = (1 + cornerBias * v) * 0.24;
         const localTheta = Math.max(
           -Math.PI,
           Math.min(0, baseTheta - archBell * Math.sin(u * Math.PI * 0.88) * verticalDrag)
         );
 
         const r = u * PAGE_W;
-        const bendLift = archBell * Math.sin(u * Math.PI) * 0.22;
+        const restCurveZ = archProfile(u) * (1 - archBell * 0.4);
+        const liftArch = archBell * Math.sin(u * Math.PI) * 0.24;
 
         const wx = r * Math.cos(localTheta);
-        const wz = zBase - r * Math.sin(localTheta) + bendLift * Math.abs(Math.sin(localTheta * 0.5 + 0.5));
+        const wz =
+          zBase +
+          restCurveZ -
+          r * Math.sin(localTheta) +
+          liftArch * Math.abs(Math.sin(localTheta * 0.5 + 0.5));
         const wy = origY;
 
         fPos.setXYZ(i, wx, wy, wz);
-        // Offset back face slightly along local normal to avoid Z-fighting
-        const nx = Math.sin(localTheta) * 0.0022;
-        const nz = -Math.cos(localTheta) * 0.0022;
+        const nx = Math.sin(localTheta) * 0.0024;
+        const nz = -Math.cos(localTheta) * 0.0024;
         bPos.setXYZ(i, wx + nx, wy, wz + nz);
       }
       fPos.needsUpdate = true;
       bPos.needsUpdate = true;
       turnFrontGeo.computeVertexNormals();
       turnBackGeo.computeVertexNormals();
+
+      flipShadowMat.opacity = archBell * 0.18;
+      flipShadowMesh.position.set(Math.cos(baseTheta) * (PAGE_W * 0.3), 0, zBase + 0.01);
     }
 
-    // === State & Smooth Navigation / Mobile Camera Focus ===
-    // Navigation steps work seamlessly on BOTH PC (spread-by-spread) and Mobile (page-by-page)!
+    // === State, Interactive Page-Play Drag & PC/Mobile Zoom ===
     const state = {
-      isMobile: initW < 768,
-      spread: 0, // 0 = closed cover, 1..numLeaves-1 = open spread, numLeaves = closed back
-      mobileStep: 0, // 0 = cover, 1 = title, 2 = toc, ..., last = back cover
-      flipAnim: null, // { fromSpread, toSpread, startTime, duration, direction, kind: 'cover'|'sheet'|'back' }
-      // Interactive 3D orbital angles
+      isMobile: initIsMobile,
+      spread: 0,
+      mobileStep: 0,
+      flipAnim: null,
+      liveDrag: null,
       orbitYaw: 0,
       orbitPitch: 0,
       hoverYaw: 0,
       hoverPitch: 0,
+      zoomScale: 1.0,
+      panX: 0,
+      panY: 0,
       targetCamX: 0,
       targetCamZ: 6.2,
       curCamX: 0,
+      curCamY: -0.04,
       curCamZ: 6.2,
       curBookX: -PAGE_W / 2
     };
 
-    const getMobileMaxStep = () => bookPages.length - 2; // 0 (cover) + (page 2..last)
+    const getMobileMaxStep = () => bookPages.length - 2;
 
     const mobileStepToTarget = (step) => {
       if (step <= 0) return { spread: 0, focus: 'center', pageNum: 1 };
-      const pIdx = step + 1; // skip decorative inner cover on mobile (1 -> pageIdx 2 = Lembar Judul)
+      const pIdx = step + 1;
       if (pIdx >= bookPages.length - 1) {
         return { spread: numLeaves, focus: 'center', pageNum: bookPages.length };
       }
@@ -813,19 +1027,12 @@ export default function RulesBook3D({ regulation }) {
 
     const syncStaticMeshes = (spread, coverProgress = null) => {
       const openFrac =
-        coverProgress !== null
-          ? coverProgress
-          : spread <= 0
-          ? 0
-          : spread >= numLeaves
-          ? 0
-          : 1;
+        coverProgress !== null ? coverProgress : spread <= 0 || spread >= numLeaves ? 0 : 1;
 
       const bodyFrac = spread <= 1 ? 0 : Math.min(1, (spread - 1) / Math.max(1, numLeaves - 2));
-      const rightThick = Math.max(0.012, BLOCK_THICK * (1 - bodyFrac));
-      const leftThick = Math.max(0.012, BLOCK_THICK * bodyFrac);
+      const rightThick = Math.max(0.025, BLOCK_THICK * (1 - bodyFrac));
+      const leftThick = Math.max(0.025, BLOCK_THICK * bodyFrac);
 
-      // Update textures for static faces
       frontFaceMat.map = getPageTexture(0, 'right');
       frontInnerMat.map = getPageTexture(1, 'left');
       backInnerMat.map = getPageTexture(bookPages.length - 2, 'right');
@@ -836,55 +1043,68 @@ export default function RulesBook3D({ regulation }) {
         frontCoverPivot.rotation.y = 0;
         backCoverPivot.position.set(0, 0, -BLOCK_THICK / 2 - COVER_THICK / 2);
         backCoverPivot.rotation.y = 0;
-        leftStackMesh.visible = false;
-        rightStackMesh.visible = true;
-        rightStackMesh.scale.z = BLOCK_THICK;
-        rightStackMesh.position.set(PAGE_W / 2, 0, 0);
+
+        closedRightBlock.visible = true;
+        closedLeftBlock.visible = false;
+        rightArchGroup.visible = false;
+        leftArchGroup.visible = false;
+
+        closedRightBlock.scale.z = BLOCK_THICK;
+        closedRightBlock.position.set(PAGE_W / 2, 0, 0);
         rightPageFaceMat.map = getPageTexture(2, 'right');
-        spineMesh.position.set(-0.028, 0, 0);
-        spineMesh.scale.z = 1;
-        spineMesh.rotation.y = 0;
+
+        spineMesh.visible = true;
+        spineMesh.position.set(0, 0, 0);
+        spineMesh.rotation.set(0, Math.PI * 0.5, 0);
+        spineMesh.scale.set(1, 1, 1);
       } else if (spread >= numLeaves) {
-        // Closed onto Back Cover facing viewer
-        frontCoverPivot.position.set(0, 0, -BLOCK_THICK / 2 - COVER_THICK / 2);
-        frontCoverPivot.rotation.y = -Math.PI;
+        frontCoverPivot.position.set(0, 0, -BLOCK_THICK / 2 - COVER_THICK / 2 - 0.006);
+        frontCoverPivot.rotation.y = -Math.PI - 0.015;
         backCoverPivot.position.set(0, 0, BLOCK_THICK / 2 + COVER_THICK / 2);
         backCoverPivot.rotation.y = -Math.PI;
-        leftStackMesh.visible = true;
-        rightStackMesh.visible = false;
-        leftStackMesh.scale.z = BLOCK_THICK;
-        leftStackMesh.position.set(-PAGE_W / 2, 0, 0);
+
+        closedRightBlock.visible = false;
+        closedLeftBlock.visible = true;
+        rightArchGroup.visible = false;
+        leftArchGroup.visible = false;
+
+        closedLeftBlock.scale.z = BLOCK_THICK;
+        closedLeftBlock.position.set(-PAGE_W / 2, 0, 0);
         leftPageFaceMat.map = getPageTexture(bookPages.length - 3, 'left');
-        spineMesh.position.set(0.028, 0, 0);
-        spineMesh.scale.z = 1;
-        spineMesh.rotation.y = 0;
+
+        spineMesh.visible = true;
+        spineMesh.position.set(0, 0, 0);
+        spineMesh.rotation.set(0, -Math.PI * 0.5, 0);
+        spineMesh.scale.set(1, 1, 1);
       } else {
-        // Open Book Spread! Keep frontCoverPivot strictly behind leftStackMesh (-Z) with zero clipping!
-        const coverAngle = -Math.PI - 0.015 * Math.min(1, openFrac);
-        frontCoverPivot.position.set(0, 0, -BLOCK_THICK / 2 - COVER_THICK / 2 - 0.004);
+        const coverAngle = -Math.PI - 0.016 * Math.min(1, openFrac);
+        frontCoverPivot.position.set(0, 0, -BLOCK_THICK / 2 - COVER_THICK / 2 - 0.006);
         frontCoverPivot.rotation.y = coverAngle;
+        backCoverPivot.position.set(0, 0, -BLOCK_THICK / 2 - COVER_THICK / 2 - 0.006);
+        backCoverPivot.rotation.y = 0.016;
 
-        backCoverPivot.position.set(0, 0, -BLOCK_THICK / 2 - COVER_THICK / 2 - 0.004);
-        backCoverPivot.rotation.y = 0.015;
+        closedRightBlock.visible = false;
+        closedLeftBlock.visible = false;
+        rightArchGroup.visible = true;
 
-        // Right stack rests directly above back cover
-        rightStackMesh.visible = true;
-        rightStackMesh.scale.z = rightThick;
-        rightStackMesh.position.set(PAGE_W / 2, 0, -BLOCK_THICK / 2 + rightThick / 2);
+        const baseZ = -BLOCK_THICK / 2;
+        rightArchGroup.position.set(0, 0, baseZ + rightThick);
+        setSkirtThickness(rightSkirtGeo, rightThick);
         rightPageFaceMat.map = getPageTexture(spread * 2, 'right');
 
-        // Left stack grows cleanly from spread >= 2 (spread 1 reveals front endpaper on left!)
         if (spread >= 2) {
-          leftStackMesh.visible = true;
-          leftStackMesh.scale.z = leftThick;
-          leftStackMesh.position.set(-PAGE_W / 2, 0, -BLOCK_THICK / 2 + leftThick / 2);
+          leftArchGroup.visible = true;
+          leftArchGroup.position.set(0, 0, baseZ + leftThick);
+          setSkirtThickness(leftSkirtGeo, leftThick);
           leftPageFaceMat.map = getPageTexture(spread * 2 - 1, 'left');
         } else {
-          leftStackMesh.visible = false;
+          leftArchGroup.visible = false;
         }
 
-        spineMesh.position.set(0, 0, -BLOCK_THICK / 2 - COVER_THICK / 2);
-        spineMesh.scale.z = 0.25;
+        spineMesh.visible = true;
+        spineMesh.position.set(0, 0, -BLOCK_THICK / 2 - COVER_THICK / 2 - 0.018);
+        spineMesh.rotation.set(0, 0, 0);
+        spineMesh.scale.set(0.75, 1, 0.35);
       }
 
       frontFaceMat.needsUpdate = true;
@@ -895,12 +1115,85 @@ export default function RulesBook3D({ regulation }) {
       leftPageFaceMat.needsUpdate = true;
     };
 
-    const startFlip = (targetSpread, nextMobileStep = null) => {
+    const prepareSheetVisuals = (fromSpread, toSpread, direction) => {
+      const leafIdx = direction === 1 ? fromSpread : toSpread;
+      turnFrontMat.map = getPageTexture(leafIdx * 2, 'right');
+      turnBackMat.map = getPageTexture(leafIdx * 2 + 1, 'left');
+      turnFrontMat.needsUpdate = true;
+      turnBackMat.needsUpdate = true;
+      turnGroup.visible = true;
+
+      closedLeftBlock.visible = false;
+      closedRightBlock.visible = false;
+      rightArchGroup.visible = true;
+
+      const leftSpread = direction === 1 ? fromSpread : toSpread;
+      const rightSpread = direction === 1 ? toSpread : fromSpread;
+      const baseZ = -BLOCK_THICK / 2;
+      const rFrac = 1 - Math.min(1, Math.max(0, (rightSpread - 1) / Math.max(1, numLeaves - 2)));
+      const lFrac = Math.min(1, Math.max(0, (leftSpread - 1) / Math.max(1, numLeaves - 2)));
+      const rightThick = Math.max(0.025, BLOCK_THICK * rFrac);
+      const leftThick = Math.max(0.025, BLOCK_THICK * lFrac);
+
+      if (leftSpread >= 2) {
+        leftArchGroup.visible = true;
+        leftArchGroup.position.set(0, 0, baseZ + leftThick);
+        setSkirtThickness(leftSkirtGeo, leftThick);
+        leftPageFaceMat.map = getPageTexture(leftSpread * 2 - 1, 'left');
+      } else {
+        leftArchGroup.visible = false;
+      }
+
+      rightArchGroup.position.set(0, 0, baseZ + rightThick);
+      setSkirtThickness(rightSkirtGeo, rightThick);
+      rightPageFaceMat.map = getPageTexture(rightSpread * 2, 'right');
+      rightPageFaceMat.needsUpdate = true;
+      leftPageFaceMat.needsUpdate = true;
+    };
+
+    const applyTurnProgress = (kind, progress, cornerBias = -0.35) => {
+      if (kind === 'cover') {
+        frontCoverPivot.position.set(0, 0, BLOCK_THICK / 2 - progress * (BLOCK_THICK + 0.006));
+        frontCoverPivot.rotation.y = -progress * (Math.PI + 0.016);
+        closedRightBlock.visible = false;
+        closedLeftBlock.visible = false;
+        leftArchGroup.visible = false;
+        rightArchGroup.visible = true;
+        rightArchGroup.position.set(0, 0, BLOCK_THICK / 2);
+        setSkirtThickness(rightSkirtGeo, BLOCK_THICK);
+        rightPageFaceMat.map = getPageTexture(2, 'right');
+        spineMesh.position.set(0, 0, -BLOCK_THICK * 0.5 * progress);
+        spineMesh.rotation.set(0, Math.PI * 0.5 * (1 - progress), 0);
+        spineMesh.scale.set(1 - progress * 0.25, 1, 1 - progress * 0.65);
+      } else if (kind === 'back') {
+        backCoverPivot.position.set(0, 0, -BLOCK_THICK / 2 + progress * BLOCK_THICK);
+        backCoverPivot.rotation.y = -progress * Math.PI;
+        closedRightBlock.visible = false;
+        closedLeftBlock.visible = false;
+        rightArchGroup.visible = false;
+        leftArchGroup.visible = true;
+        leftArchGroup.position.set(0, 0, BLOCK_THICK / 2);
+        setSkirtThickness(leftSkirtGeo, BLOCK_THICK);
+        leftPageFaceMat.map = getPageTexture(bookPages.length - 3, 'left');
+      } else {
+        const curSpread = state.liveDrag ? state.liveDrag.fromSpread : state.flipAnim?.fromSpread ?? state.spread;
+        const bodyFrac = curSpread <= 1 ? 0 : Math.min(1, (curSpread - 1) / Math.max(1, numLeaves - 2));
+        const sheetZ = -BLOCK_THICK / 2 + Math.max(0.03, BLOCK_THICK * (1 - bodyFrac)) + 0.008;
+        updateCurvedPage(progress, sheetZ, cornerBias);
+      }
+    };
+
+    const startFlip = (
+      targetSpread,
+      nextMobileStep = null,
+      startProgOverride = null,
+      cornerBias = -0.35
+    ) => {
       if (state.flipAnim) return;
       const clampedSpread = Math.max(0, Math.min(numLeaves, targetSpread));
       if (nextMobileStep !== null) state.mobileStep = nextMobileStep;
 
-      if (clampedSpread === state.spread) {
+      if (clampedSpread === state.spread && startProgOverride === null) {
         updateStatusText(state.spread, state.mobileStep);
         return;
       }
@@ -914,41 +1207,32 @@ export default function RulesBook3D({ regulation }) {
       if (fromSpread === 0 || toSpread === 0) kind = 'cover';
       else if (fromSpread === numLeaves || toSpread === numLeaves) kind = 'back';
 
-      // Set up turning curved sheet textures & reveal target page underneath
       if (kind === 'sheet') {
-        const leafIdx = direction === 1 ? fromSpread : toSpread;
-        turnFrontMat.map = getPageTexture(leafIdx * 2, 'right');
-        turnBackMat.map = getPageTexture(leafIdx * 2 + 1, 'left');
-        turnFrontMat.needsUpdate = true;
-        turnBackMat.needsUpdate = true;
-        turnGroup.visible = true;
-
-        // While sheet turns forward, right stack shows toSpread right page & left stack shows fromSpread left page!
-        const leftSpread = direction === 1 ? fromSpread : toSpread;
-        const rightSpread = direction === 1 ? toSpread : fromSpread;
-        if (leftSpread >= 2) {
-          leftStackMesh.visible = true;
-          leftPageFaceMat.map = getPageTexture(leftSpread * 2 - 1, 'left');
-        } else {
-          leftStackMesh.visible = false;
-        }
-        rightStackMesh.visible = true;
-        rightPageFaceMat.map = getPageTexture(rightSpread * 2, 'right');
+        prepareSheetVisuals(fromSpread, toSpread, direction);
       }
+
+      const startProgress =
+        startProgOverride !== null ? startProgOverride : direction === 1 ? 0 : 1;
+      const endProgress = direction === 1 ? 1 : 0;
+      const dist = Math.abs(endProgress - startProgress);
 
       state.flipAnim = {
         fromSpread,
         toSpread,
+        targetMobileStep: nextMobileStep,
         direction,
         kind,
+        startProgress,
+        endProgress,
+        cornerBias,
         startTime: performance.now(),
-        duration: kind === 'sheet' ? 560 : 650
+        duration: Math.max(160, (kind === 'sheet' ? 520 : 620) * dist)
       };
       updateStatusText(toSpread, state.mobileStep);
     };
 
     const goNext = () => {
-      if (state.flipAnim) return;
+      if (state.flipAnim || state.liveDrag) return;
       if (state.isMobile) {
         const maxS = getMobileMaxStep();
         if (state.mobileStep >= maxS) return;
@@ -962,7 +1246,7 @@ export default function RulesBook3D({ regulation }) {
     };
 
     const goPrev = () => {
-      if (state.flipAnim) return;
+      if (state.flipAnim || state.liveDrag) return;
       if (state.isMobile) {
         if (state.mobileStep <= 0) return;
         const prevS = state.mobileStep - 1;
@@ -974,116 +1258,350 @@ export default function RulesBook3D({ regulation }) {
       }
     };
 
-    // === Camera & Responsive Framing ===
+    // === Camera & Responsive Mobile/Desktop Framing + Zoom ===
     const updateLayoutTargets = () => {
       const w = el.clientWidth || window.innerWidth;
       const h = el.clientHeight || window.innerHeight;
       const aspect = w / Math.max(1, h);
       state.isMobile = w < 768;
 
+      let baseZ = 6.2;
       if (state.isMobile) {
         const tgt = mobileStepToTarget(state.mobileStep);
-        // Fit single page cleanly across ~84% width of narrow phones
-        const fitZ = Math.max(5.1, (PAGE_W * 1.18) / (2 * Math.tan((38 * Math.PI) / 360) * aspect));
-        state.targetCamZ = Math.min(7.8, fitZ);
-        if (tgt.focus === 'left') state.targetCamX = -PAGE_W * 0.5;
-        else if (tgt.focus === 'right') state.targetCamX = PAGE_W * 0.5;
+        // Frame slightly wider (~10% breathing room) so leather cover trim, spine crease & 3D arch stay visibly 3D!
+        const fitW = tgt.focus === 'center' ? COVER_W * 1.28 : PAGE_W * 1.26;
+        const fitZ = Math.max(5.2, fitW / (2 * Math.tan((38 * Math.PI) / 360) * aspect));
+        baseZ = Math.min(8.4, fitZ);
+        if (tgt.focus === 'left') state.targetCamX = -PAGE_W * 0.48;
+        else if (tgt.focus === 'right') state.targetCamX = PAGE_W * 0.48;
         else state.targetCamX = 0;
       } else {
-        // Fit entire 2-page 3D spread comfortably on desktop
         const spreadW = COVER_W * 2.08;
         const spreadH = COVER_H * 1.15;
         const fovRad = (38 * Math.PI) / 180;
         const zForH = spreadH / (2 * Math.tan(fovRad / 2));
         const zForW = spreadW / (2 * Math.tan(fovRad / 2) * aspect);
-        state.targetCamZ = Math.max(5.5, zForH, zForW);
+        baseZ = Math.max(5.5, zForH, zForW);
         state.targetCamX = 0;
       }
+
+      state.targetCamZ = Math.max(2.3, Math.min(12.0, baseZ / state.zoomScale));
     };
 
     const onResize = () => {
-      const w = el.clientWidth || window.innerWidth;
-      const h = el.clientHeight || window.innerHeight;
-      camera.aspect = w / Math.max(1, h);
+      const w = Math.max(260, el.clientWidth || window.innerWidth);
+      const h = Math.max(300, el.clientHeight || window.innerHeight);
+      camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
       updateLayoutTargets();
     };
     window.addEventListener('resize', onResize);
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(onResize) : null;
+    ro?.observe(el);
 
-    // === Unified Pointer Interaction (Direct Click/Swipe Page Turns + 3D Orbit Tilt) ===
-    let pointerDown = false;
-    let startX = 0;
-    let startY = 0;
-    let lastX = 0;
-    let lastY = 0;
-    let totalMove = 0;
-    let downTime = 0;
+    // === Multi-Pointer Interaction: Live Page-Play Drag + 2-Finger Pinch Zoom + PC Wheel Zoom + 3D Orbit ===
+    const activePointers = new Map();
+    let gesture = null;
+
+    const initLiveDrag = (dir, cornerBias) => {
+      if (state.isMobile) {
+        if (dir === 1) {
+          const maxS = getMobileMaxStep();
+          if (state.mobileStep >= maxS) return null;
+          const nextS = state.mobileStep + 1;
+          const tgt = mobileStepToTarget(nextS);
+          if (tgt.spread === state.spread) {
+            return { kind: 'pan', direction: 1, fromStep: state.mobileStep, toStep: nextS, progress: 0 };
+          }
+          const kind = state.spread === 0 ? 'cover' : tgt.spread >= numLeaves ? 'back' : 'sheet';
+          if (kind === 'sheet') prepareSheetVisuals(state.spread, tgt.spread, 1);
+          prewarmAround(tgt.spread);
+          return {
+            kind,
+            direction: 1,
+            fromSpread: state.spread,
+            toSpread: tgt.spread,
+            fromStep: state.mobileStep,
+            toStep: nextS,
+            progress: 0,
+            cornerBias
+          };
+        } else {
+          if (state.mobileStep <= 0) return null;
+          const prevS = state.mobileStep - 1;
+          const tgt = mobileStepToTarget(prevS);
+          if (tgt.spread === state.spread) {
+            return { kind: 'pan', direction: -1, fromStep: state.mobileStep, toStep: prevS, progress: 0 };
+          }
+          const kind = tgt.spread === 0 ? 'cover' : state.spread >= numLeaves ? 'back' : 'sheet';
+          if (kind === 'sheet') prepareSheetVisuals(state.spread, tgt.spread, -1);
+          prewarmAround(tgt.spread);
+          return {
+            kind,
+            direction: -1,
+            fromSpread: state.spread,
+            toSpread: tgt.spread,
+            fromStep: state.mobileStep,
+            toStep: prevS,
+            progress: 1,
+            cornerBias
+          };
+        }
+      } else {
+        if (dir === 1) {
+          if (state.spread >= numLeaves) return null;
+          const toS = state.spread + 1;
+          const kind = state.spread === 0 ? 'cover' : toS >= numLeaves ? 'back' : 'sheet';
+          if (kind === 'sheet') prepareSheetVisuals(state.spread, toS, 1);
+          prewarmAround(toS);
+          return {
+            kind,
+            direction: 1,
+            fromSpread: state.spread,
+            toSpread: toS,
+            progress: 0,
+            cornerBias
+          };
+        } else {
+          if (state.spread <= 0) return null;
+          const toS = state.spread - 1;
+          const kind = toS === 0 ? 'cover' : state.spread >= numLeaves ? 'back' : 'sheet';
+          if (kind === 'sheet') prepareSheetVisuals(state.spread, toS, -1);
+          prewarmAround(toS);
+          return {
+            kind,
+            direction: -1,
+            fromSpread: state.spread,
+            toSpread: toS,
+            progress: 1,
+            cornerBias
+          };
+        }
+      }
+    };
+
+    const finishOrSpringBackDrag = (drag, vx) => {
+      if (!drag) return;
+      if (drag.kind === 'pan') {
+        if (drag.progress >= 0.34 || Math.abs(vx) > 0.3) {
+          state.mobileStep = drag.toStep;
+        }
+        updateStatusText(state.spread, state.mobileStep);
+        state.liveDrag = null;
+        return;
+      }
+
+      if (drag.direction === 1) {
+        const commit = drag.progress >= 0.38 || vx < -0.32;
+        if (commit) {
+          startFlip(drag.toSpread, drag.toStep ?? null, drag.progress, drag.cornerBias);
+        } else {
+          state.flipAnim = {
+            fromSpread: drag.fromSpread,
+            toSpread: drag.fromSpread,
+            targetMobileStep: drag.fromStep ?? null,
+            direction: -1,
+            kind: drag.kind,
+            startProgress: drag.progress,
+            endProgress: 0,
+            cornerBias: drag.cornerBias,
+            startTime: performance.now(),
+            duration: Math.max(160, 420 * drag.progress)
+          };
+        }
+      } else {
+        const commit = drag.progress <= 0.62 || vx > 0.32;
+        if (commit) {
+          startFlip(drag.toSpread, drag.toStep ?? null, drag.progress, drag.cornerBias);
+        } else {
+          state.flipAnim = {
+            fromSpread: drag.fromSpread,
+            toSpread: drag.fromSpread,
+            targetMobileStep: drag.fromStep ?? null,
+            direction: 1,
+            kind: drag.kind,
+            startProgress: drag.progress,
+            endProgress: 1,
+            cornerBias: drag.cornerBias,
+            startTime: performance.now(),
+            duration: Math.max(160, 420 * (1 - drag.progress))
+          };
+        }
+      }
+      state.liveDrag = null;
+    };
+
+    const getPinchMetrics = () => {
+      const pts = Array.from(activePointers.values());
+      const dx = pts[1].x - pts[0].x;
+      const dy = pts[1].y - pts[0].y;
+      return {
+        dist: Math.hypot(dx, dy),
+        cx: (pts[0].x + pts[1].x) * 0.5,
+        cy: (pts[0].y + pts[1].y) * 0.5
+      };
+    };
 
     const onPointerDown = (e) => {
       if (e.button === 2) return;
-      pointerDown = true;
-      startX = e.clientX;
-      startY = e.clientY;
-      lastX = e.clientX;
-      lastY = e.clientY;
-      totalMove = 0;
-      downTime = performance.now();
+      try {
+        dom.setPointerCapture?.(e.pointerId);
+      } catch (_) {}
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (activePointers.size === 2) {
+        if (state.liveDrag) {
+          finishOrSpringBackDrag(state.liveDrag, 0);
+        }
+        const m = getPinchMetrics();
+        gesture = {
+          mode: 'pinch',
+          prevPinchDist: Math.max(10, m.dist),
+          prevCx: m.cx,
+          prevCy: m.cy
+        };
+        return;
+      }
+
+      if (state.flipAnim) return;
+      const now = performance.now();
+      gesture = {
+        mode: 'pending',
+        startX: e.clientX,
+        startY: e.clientY,
+        lastX: e.clientX,
+        lastY: e.clientY,
+        totalMove: 0,
+        downTime: now,
+        lastMoveTime: now,
+        vx: 0
+      };
     };
 
     const onPointerMove = (e) => {
       const rect = el.getBoundingClientRect();
-      if (!state.isMobile) {
+      if (!state.isMobile && activePointers.size === 0) {
         const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
         const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
-        state.hoverYaw = nx * 0.11;
-        state.hoverPitch = ny * 0.07;
+        state.hoverYaw = nx * 0.1;
+        state.hoverPitch = ny * 0.06;
       }
 
-      if (!pointerDown) return;
-      const dx = e.clientX - lastX;
-      const dy = e.clientY - lastY;
-      totalMove += Math.hypot(dx, dy);
-      lastX = e.clientX;
-      lastY = e.clientY;
+      if (!activePointers.has(e.pointerId)) return;
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
-      // Tilt the 3D book interactively during vertical / orbital drag
-      if (Math.abs(e.clientY - startY) > 14 || e.buttons === 2 || Math.abs(e.clientX - startX) > 14) {
-        state.orbitYaw = Math.max(-0.68, Math.min(0.68, state.orbitYaw + dx * 0.0042));
-        state.orbitPitch = Math.max(-0.45, Math.min(0.48, state.orbitPitch + dy * 0.0042));
+      // 2-Finger Pinch Zoom (dua jari menjauh -> menjauh, dua jari mendekat -> mendekat)
+      if (activePointers.size === 2 && gesture?.mode === 'pinch') {
+        const m = getPinchMetrics();
+        const ratio = gesture.prevPinchDist / Math.max(10, m.dist);
+        state.zoomScale = Math.max(0.55, Math.min(2.35, state.zoomScale * ratio));
+        gesture.prevPinchDist = Math.max(10, m.dist);
+
+        const panStepX = (m.cx - gesture.prevCx) * 0.0045;
+        const panStepY = (m.cy - gesture.prevCy) * 0.0045;
+        state.panX = Math.max(-1.6, Math.min(1.6, state.panX - panStepX));
+        state.panY = Math.max(-1.6, Math.min(1.6, state.panY + panStepY));
+        gesture.prevCx = m.cx;
+        gesture.prevCy = m.cy;
+        return;
+      }
+
+      if (!gesture || activePointers.size !== 1 || state.flipAnim) return;
+
+      const now = performance.now();
+      const dt = Math.max(1, now - gesture.lastMoveTime);
+      const dx = e.clientX - gesture.lastX;
+      const dy = e.clientY - gesture.lastY;
+      gesture.vx = dx / dt;
+      gesture.lastMoveTime = now;
+      gesture.lastX = e.clientX;
+      gesture.lastY = e.clientY;
+      gesture.totalMove += Math.hypot(dx, dy);
+
+      const totalDx = e.clientX - gesture.startX;
+      const totalDy = e.clientY - gesture.startY;
+
+      if (gesture.mode === 'pending' && gesture.totalMove > 7) {
+        if (Math.abs(totalDx) >= Math.abs(totalDy) * 0.85) {
+          const dir = totalDx < 0 ? 1 : -1;
+          const relY = ((gesture.startY - rect.top) / Math.max(1, rect.height)) * 2 - 1;
+          const cornerBias = Math.max(-0.45, Math.min(0.45, relY * 0.55));
+          const drag = initLiveDrag(dir, cornerBias);
+          if (drag) {
+            state.liveDrag = drag;
+            gesture.mode = 'page-drag';
+          } else {
+            gesture.mode = 'orbit';
+          }
+        } else {
+          gesture.mode = 'orbit';
+        }
+      }
+
+      if (gesture.mode === 'page-drag' && state.liveDrag) {
+        const dragSpan = Math.min(state.isMobile ? rect.width * 0.58 : rect.width * 0.36, 300);
+        const drag = state.liveDrag;
+
+        if (drag.kind === 'pan') {
+          const p = drag.direction === 1 ? -totalDx / dragSpan : totalDx / dragSpan;
+          drag.progress = Math.max(0, Math.min(1, p));
+        } else if (drag.direction === 1) {
+          const p = Math.max(0.002, Math.min(0.995, -totalDx / dragSpan));
+          drag.progress = p;
+          applyTurnProgress(drag.kind, p, drag.cornerBias);
+        } else {
+          const p = Math.max(0.005, Math.min(0.998, 1 - totalDx / dragSpan));
+          drag.progress = p;
+          applyTurnProgress(drag.kind, p, drag.cornerBias);
+        }
+      } else if (gesture.mode === 'orbit') {
+        state.orbitYaw = Math.max(-0.72, Math.min(0.72, state.orbitYaw + dx * 0.0046));
+        state.orbitPitch = Math.max(-0.48, Math.min(0.5, state.orbitPitch + dy * 0.0046));
       }
     };
 
     const onPointerUp = (e) => {
-      if (!pointerDown) return;
-      pointerDown = false;
-      const dx = e.clientX - startX;
-      const dy = e.clientY - startY;
-      const dt = performance.now() - downTime;
-      const rect = el.getBoundingClientRect();
-      const relX = (e.clientX - rect.left) / Math.max(1, rect.width);
+      activePointers.delete(e.pointerId);
+      if (activePointers.size > 0) return;
+      if (!gesture) return;
 
-      // Horizontal swipe turns page smoothly
-      if (Math.abs(dx) > 28 && Math.abs(dx) > Math.abs(dy) * 1.1 && dt < 550) {
-        state.orbitYaw *= 0.25;
-        if (dx < 0) goNext();
-        else goPrev();
+      const g = gesture;
+      gesture = null;
+
+      if (g.mode === 'pinch') return;
+
+      if (g.mode === 'page-drag' && state.liveDrag) {
+        const recentFlick = performance.now() - g.lastMoveTime < 70;
+        const effectiveVx = recentFlick ? g.vx : 0;
+        finishOrSpringBackDrag(state.liveDrag, effectiveVx);
         return;
       }
 
-      // Clean click/tap without long drag turns page directly!
-      if (totalMove < 12 && dt < 320) {
-        if (state.spread <= 0 && !state.isMobile) {
+      const dt = performance.now() - g.downTime;
+      const rect = el.getBoundingClientRect();
+      const relX = (e.clientX - rect.left) / Math.max(1, rect.width);
+
+      if (g.mode === 'pending' && g.totalMove < 12 && dt < 320) {
+        if ((state.spread <= 0 && !state.isMobile) || (state.isMobile && state.mobileStep === 0)) {
           goNext();
         } else if (state.spread >= numLeaves && !state.isMobile) {
           goPrev();
-        } else if (state.isMobile && state.mobileStep === 0) {
-          goNext();
         } else if (relX >= 0.48) {
           goNext();
         } else {
           goPrev();
         }
+      }
+    };
+
+    const onWheel = (e) => {
+      e.preventDefault();
+      const step = Math.sign(e.deltaY) * Math.min(0.14, Math.abs(e.deltaY) * 0.0012);
+      state.zoomScale = Math.max(0.55, Math.min(2.35, state.zoomScale - step));
+      if (state.zoomScale <= 1.05) {
+        state.panX *= 0.6;
+        state.panY *= 0.6;
       }
     };
 
@@ -1096,9 +1614,10 @@ export default function RulesBook3D({ regulation }) {
     dom.addEventListener('pointerdown', onPointerDown);
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
+    dom.addEventListener('wheel', onWheel, { passive: false });
     window.addEventListener('keydown', onKeyDown);
 
-    // Load baked antique textures & fonts, then populate textures
     Promise.all([
       loadImage('/textures/old-leather-front.png'),
       loadImage('/textures/old-leather-back.png'),
@@ -1113,6 +1632,12 @@ export default function RulesBook3D({ regulation }) {
       assets.paperLeft = pl;
       assets.paperRight = pr;
       assets.logo = logo;
+
+      const updatedSpineTex = createSpineTexture(lf);
+      spineMat.map?.dispose();
+      spineMat.map = updatedSpineTex;
+      spineMat.needsUpdate = true;
+
       texCache.forEach((t) => t.dispose());
       texCache.clear();
       prewarmAround(state.spread);
@@ -1123,71 +1648,110 @@ export default function RulesBook3D({ regulation }) {
     syncStaticMeshes(0);
     updateStatusText(0, 0);
 
-    // === 60FPS Animation Loop ===
+    let lastTick = performance.now();
     const tick = (now) => {
       if (disposed) return;
       rafId = requestAnimationFrame(tick);
+      const dt = Math.min(0.05, (now - lastTick) / 1000);
+      lastTick = now;
 
-      // Update active 3D page flip or cover swing
       if (state.flipAnim) {
         const anim = state.flipAnim;
         const rawT = Math.min(1, (now - anim.startTime) / anim.duration);
-        // Smooth cubic in-out easing
-        const ease = rawT < 0.5 ? 4 * rawT * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 3) / 2;
-        const progress = anim.direction === 1 ? ease : 1 - ease;
+        const ease =
+          rawT < 0.5 ? 4 * rawT * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 3) / 2;
+        const progress =
+          anim.startProgress + (anim.endProgress - anim.startProgress) * ease;
 
-        if (anim.kind === 'cover') {
-          frontCoverPivot.position.set(0, 0, BLOCK_THICK / 2 - progress * BLOCK_THICK);
-          frontCoverPivot.rotation.y = -progress * Math.PI;
-          rightStackMesh.visible = true;
-          rightStackMesh.scale.z = BLOCK_THICK;
-          rightStackMesh.position.set(PAGE_W / 2, 0, 0);
-          leftStackMesh.visible = false;
-          rightPageFaceMat.map = getPageTexture(2, 'right');
-          spineMesh.position.set(-0.025 * (1 - progress), 0, -BLOCK_THICK * 0.5 * progress);
-          spineMesh.scale.z = Math.max(0.25, 1 - progress * 0.75);
-        } else if (anim.kind === 'back') {
-          const bProg = anim.toSpread >= numLeaves ? ease : 1 - ease;
-          backCoverPivot.position.set(0, 0, -BLOCK_THICK / 2 + bProg * BLOCK_THICK);
-          backCoverPivot.rotation.y = -bProg * Math.PI;
-          leftStackMesh.visible = true;
-          rightStackMesh.visible = false;
-          leftStackMesh.scale.z = BLOCK_THICK;
-          leftStackMesh.position.set(-PAGE_W / 2, 0, 0);
-          leftPageFaceMat.map = getPageTexture(bookPages.length - 3, 'left');
-        } else {
-          updateCurvedPage(progress, 0.015);
-        }
+        applyTurnProgress(anim.kind, progress, anim.cornerBias);
 
         if (rawT >= 1) {
           turnGroup.visible = false;
+          flipShadowMat.opacity = 0;
           state.spread = anim.toSpread;
+          if (anim.targetMobileStep !== null) {
+            state.mobileStep = anim.targetMobileStep;
+          }
           state.flipAnim = null;
           syncStaticMeshes(state.spread);
           prewarmAround(state.spread);
+          updateStatusText(state.spread, state.mobileStep);
         }
       }
 
-      // Smoothly update camera & centered book position (closed cover centered, open book centered!)
+      // Smooth centering of book during closed/open OR live cover drag (zero snap!)
       updateLayoutTargets();
-      const targetBookX =
-        state.spread <= 0 ? -PAGE_W / 2 : state.spread >= numLeaves ? PAGE_W / 2 : 0;
-      state.curBookX += (targetBookX - state.curBookX) * 0.1;
-      bookRoot.position.x = state.curBookX;
+      const smooth = 1 - Math.exp(-10 * dt);
 
-      state.curCamX += (state.targetCamX - state.curCamX) * 0.11;
-      state.curCamZ += (state.targetCamZ - state.curCamZ) * 0.11;
-      camera.position.set(state.curCamX, -0.05, state.curCamZ);
-      camera.lookAt(state.curCamX, 0, 0);
-
-      // Gently damp orbital drag back toward default flattering 3D perspective angle
-      if (!pointerDown) {
-        state.orbitYaw *= 0.94;
-        state.orbitPitch *= 0.94;
+      let coverOpenFrac = state.spread <= 0 ? 0 : state.spread >= numLeaves ? 2 : 1;
+      if (state.liveDrag?.kind === 'cover') {
+        coverOpenFrac = state.liveDrag.progress;
+      } else if (state.flipAnim?.kind === 'cover') {
+        const anim = state.flipAnim;
+        const rawT = Math.min(1, (now - anim.startTime) / anim.duration);
+        const ease =
+          rawT < 0.5 ? 4 * rawT * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 3) / 2;
+        coverOpenFrac = anim.startProgress + (anim.endProgress - anim.startProgress) * ease;
       }
 
-      const defaultPitch = state.spread <= 0 || state.spread >= numLeaves ? 0.18 : 0.14;
-      const defaultYaw = state.spread <= 0 ? -0.18 : state.spread >= numLeaves ? 0.18 : 0;
+      let targetBookX = 0;
+      if (coverOpenFrac <= 1) {
+        targetBookX = -PAGE_W * 0.5 * (1 - coverOpenFrac);
+      } else {
+        targetBookX = PAGE_W * 0.5;
+      }
+      state.curBookX += (targetBookX - state.curBookX) * smooth;
+      bookRoot.position.x = state.curBookX;
+
+      let panSlideOffset = 0;
+      if (state.liveDrag?.kind === 'pan') {
+        const d = state.liveDrag;
+        panSlideOffset = (d.direction === 1 ? d.progress : -d.progress) * PAGE_W;
+      }
+
+      const desiredCamX =
+        state.targetCamX + panSlideOffset + (state.zoomScale > 1.05 ? state.panX : 0);
+      const desiredCamY = -0.04 + (state.zoomScale > 1.05 ? state.panY : 0);
+
+      state.curCamX += (desiredCamX - state.curCamX) * smooth;
+      state.curCamY += (desiredCamY - state.curCamY) * smooth;
+      state.curCamZ += (state.targetCamZ - state.curCamZ) * smooth;
+
+      camera.position.set(state.curCamX, state.curCamY, state.curCamZ);
+      camera.lookAt(state.curCamX, state.curCamY + 0.04, 0);
+
+      const spreadOpen = coverOpenFrac > 0.35 && coverOpenFrac < 1.5;
+      contactShadowMesh.position.set(
+        spreadOpen ? 0 : state.curBookX + (coverOpenFrac < 1 ? PAGE_W * 0.5 : -PAGE_W * 0.5),
+        -0.06,
+        -0.46
+      );
+      contactShadowMesh.scale.set(spreadOpen ? 1.55 : 0.92, 1.0, 1.0);
+
+      if (activePointers.size === 0) {
+        state.orbitYaw *= Math.pow(0.06, dt);
+        state.orbitPitch *= Math.pow(0.06, dt);
+        if (state.zoomScale <= 1.05) {
+          state.panX *= Math.pow(0.04, dt);
+          state.panY *= Math.pow(0.04, dt);
+        }
+      }
+
+      const isClosedFront = coverOpenFrac < 0.08;
+      const isClosedBack = state.spread >= numLeaves;
+      const defaultPitch = isClosedFront || isClosedBack ? 0.17 : 0.14;
+      // Show subtle 3D paper-edge stack on closed cover (+0.16) & gentle open perspective on mobile!
+      const mobileFocusYaw =
+        state.isMobile && spreadOpen
+          ? mobileStepToTarget(state.mobileStep).focus === 'right'
+            ? -0.08
+            : 0.08
+          : 0;
+      const defaultYaw = isClosedFront
+        ? 0.16
+        : isClosedBack
+        ? -0.16
+        : mobileFocusYaw;
 
       bookRoot.rotation.x = defaultPitch + state.orbitPitch + state.hoverPitch;
       bookRoot.rotation.y = defaultYaw + state.orbitYaw + state.hoverYaw;
@@ -1199,24 +1763,36 @@ export default function RulesBook3D({ regulation }) {
     return () => {
       disposed = true;
       cancelAnimationFrame(rafId);
+      if (warmTimer) clearTimeout(warmTimer);
+      ro?.disconnect();
       window.removeEventListener('resize', onResize);
       dom.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
+      dom.removeEventListener('wheel', onWheel);
       window.removeEventListener('keydown', onKeyDown);
 
       texCache.forEach((t) => t.dispose());
       texCache.clear();
       paperEdgeTex.dispose();
-      fallbackWhite.dispose();
+      contactShadowTex.dispose();
+      spineMat.map?.dispose();
+      fallbackPaper.dispose();
       frontCoverGeo.dispose();
       backCoverGeo.dispose();
       spineGeo.dispose();
-      stackGeo.dispose();
+      closedBlockGeo.dispose();
+      archedRightGeo.dispose();
+      archedLeftGeo.dispose();
+      rightSkirtGeo.dispose();
+      leftSkirtGeo.dispose();
       turnFrontGeo.dispose();
       turnBackGeo.dispose();
-      shadowPlaneGeo.dispose();
-      shadowPlaneMat.dispose();
+      flipShadowGeo.dispose();
+      contactShadowGeo.dispose();
+      contactShadowMat.dispose();
+      flipShadowMat.dispose();
       leatherBoardMat.dispose();
       edgeMat.dispose();
       spineMat.dispose();
@@ -1234,16 +1810,14 @@ export default function RulesBook3D({ regulation }) {
 
   return (
     <div className="relative w-full h-full flex flex-col">
-      {/* 3D WebGL Viewport */}
       <div ref={containerRef} className="book-canvas-wrap flex-1" />
 
-      {/* Minimal Ambient Page Indicator / Gesture Whisper Only (NO control panel buttons!) */}
       <div className="pointer-events-none absolute bottom-4 left-0 right-0 flex flex-col items-center gap-1 px-4 text-center z-20">
         <div className="font-mono text-[11px] sm:text-xs text-sky-300/85 tracking-wide">
           {pageStatus}
         </div>
         <div className="text-[10.5px] sm:text-[11px] text-slate-400/75">
-          Ketuk atau geser halaman untuk membalik • Tarik untuk memutar buku 3D
+          Tarik atau ketuk halaman untuk membalik • Scroll / 2 jari untuk zoom
         </div>
       </div>
     </div>
