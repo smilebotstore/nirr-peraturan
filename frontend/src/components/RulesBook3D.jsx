@@ -912,23 +912,14 @@ export default function RulesBook3D({ regulation }) {
     turnGroup.add(turnFrontMesh);
     turnGroup.add(turnBackMesh);
 
-    const flipShadowGeo = new THREE.PlaneGeometry(PAGE_W * 0.85, PAGE_H * 0.96);
-    const flipShadowMat = new THREE.MeshBasicMaterial({
-      color: 0x090502,
-      transparent: true,
-      opacity: 0,
-      depthWrite: false
-    });
-    const flipShadowMesh = new THREE.Mesh(flipShadowGeo, flipShadowMat);
-    turnGroup.add(flipShadowMesh);
-
-    function updateCurvedPage(progress, zBase, cornerBias = -0.35) {
+    function updateCurvedPage(progress, zRight, zLeft, cornerBias = -0.35) {
       const fPos = turnFrontGeo.attributes.position;
       const bPos = turnBackGeo.attributes.position;
 
       const clamped = Math.max(0.001, Math.min(0.999, progress));
       const baseTheta = -clamped * Math.PI;
       const archBell = Math.sin(clamped * Math.PI);
+      const zSpineAnchor = zRight * (1 - clamped) + zLeft * clamped;
 
       for (let i = 0; i < fPos.count; i++) {
         const origX = restFrontPos[i * 3];
@@ -937,19 +928,19 @@ export default function RulesBook3D({ regulation }) {
         const u = (origX + PAGE_W / 2) / PAGE_W;
         const v = origY / (PAGE_H / 2);
 
-        const verticalDrag = (1 + cornerBias * v) * 0.24;
+        const verticalDrag = (1 + cornerBias * v) * 0.22;
         const localTheta = Math.max(
           -Math.PI,
           Math.min(0, baseTheta - archBell * Math.sin(u * Math.PI * 0.88) * verticalDrag)
         );
 
         const r = u * PAGE_W;
-        const restCurveZ = archProfile(u) * (1 - archBell * 0.4);
-        const liftArch = archBell * Math.sin(u * Math.PI) * 0.24;
+        const restCurveZ = archProfile(u) * (1 - archBell * 0.35);
+        const liftArch = archBell * Math.sin(u * Math.PI) * 0.22;
 
         const wx = r * Math.cos(localTheta);
         const wz =
-          zBase +
+          zSpineAnchor +
           restCurveZ -
           r * Math.sin(localTheta) +
           liftArch * Math.abs(Math.sin(localTheta * 0.5 + 0.5));
@@ -964,9 +955,6 @@ export default function RulesBook3D({ regulation }) {
       bPos.needsUpdate = true;
       turnFrontGeo.computeVertexNormals();
       turnBackGeo.computeVertexNormals();
-
-      flipShadowMat.opacity = archBell * 0.18;
-      flipShadowMesh.position.set(Math.cos(baseTheta) * (PAGE_W * 0.3), 0, zBase + 0.01);
     }
 
     // === State, Interactive Page-Play Drag & PC/Mobile Zoom ===
@@ -1153,7 +1141,9 @@ export default function RulesBook3D({ regulation }) {
 
     const applyTurnProgress = (kind, progress, cornerBias = -0.35) => {
       if (kind === 'cover') {
-        frontCoverPivot.position.set(0, 0, BLOCK_THICK / 2 - progress * (BLOCK_THICK + 0.006));
+        const coverStartZ = BLOCK_THICK / 2 + COVER_THICK / 2;
+        const coverEndZ = -BLOCK_THICK / 2 - COVER_THICK / 2 - 0.006;
+        frontCoverPivot.position.set(0, 0, coverStartZ + (coverEndZ - coverStartZ) * progress);
         frontCoverPivot.rotation.y = -progress * (Math.PI + 0.016);
         closedRightBlock.visible = false;
         closedLeftBlock.visible = false;
@@ -1166,7 +1156,9 @@ export default function RulesBook3D({ regulation }) {
         spineMesh.rotation.set(0, Math.PI * 0.5 * (1 - progress), 0);
         spineMesh.scale.set(1 - progress * 0.25, 1, 1 - progress * 0.65);
       } else if (kind === 'back') {
-        backCoverPivot.position.set(0, 0, -BLOCK_THICK / 2 + progress * BLOCK_THICK);
+        const backStartZ = -BLOCK_THICK / 2 - COVER_THICK / 2 - 0.006;
+        const backEndZ = BLOCK_THICK / 2 + COVER_THICK / 2;
+        backCoverPivot.position.set(0, 0, backStartZ + (backEndZ - backStartZ) * progress);
         backCoverPivot.rotation.y = -progress * Math.PI;
         closedRightBlock.visible = false;
         closedLeftBlock.visible = false;
@@ -1176,10 +1168,18 @@ export default function RulesBook3D({ regulation }) {
         setSkirtThickness(leftSkirtGeo, BLOCK_THICK);
         leftPageFaceMat.map = getPageTexture(bookPages.length - 3, 'left');
       } else {
-        const curSpread = state.liveDrag ? state.liveDrag.fromSpread : state.flipAnim?.fromSpread ?? state.spread;
-        const bodyFrac = curSpread <= 1 ? 0 : Math.min(1, (curSpread - 1) / Math.max(1, numLeaves - 2));
-        const sheetZ = -BLOCK_THICK / 2 + Math.max(0.03, BLOCK_THICK * (1 - bodyFrac)) + 0.008;
-        updateCurvedPage(progress, sheetZ, cornerBias);
+        const animOrDrag = state.liveDrag || state.flipAnim;
+        const leftS = animOrDrag
+          ? Math.max(animOrDrag.fromSpread, animOrDrag.toSpread)
+          : state.spread;
+        const rightS = animOrDrag
+          ? Math.min(animOrDrag.fromSpread, animOrDrag.toSpread)
+          : state.spread;
+        const rFrac = 1 - Math.min(1, Math.max(0, (rightS - 1) / Math.max(1, numLeaves - 2)));
+        const lFrac = Math.min(1, Math.max(0, (leftS - 1) / Math.max(1, numLeaves - 2)));
+        const zRight = -BLOCK_THICK / 2 + Math.max(0.025, BLOCK_THICK * rFrac) + 0.004;
+        const zLeft = -BLOCK_THICK / 2 + Math.max(0.025, BLOCK_THICK * lFrac) + 0.004;
+        updateCurvedPage(progress, zRight, zLeft, cornerBias);
       }
     };
 
@@ -1667,7 +1667,6 @@ export default function RulesBook3D({ regulation }) {
 
         if (rawT >= 1) {
           turnGroup.visible = false;
-          flipShadowMat.opacity = 0;
           state.spread = anim.toSpread;
           if (anim.targetMobileStep !== null) {
             state.mobileStep = anim.targetMobileStep;
@@ -1679,19 +1678,21 @@ export default function RulesBook3D({ regulation }) {
         }
       }
 
-      // Smooth centering of book during closed/open OR live cover drag (zero snap!)
+      // Smooth centering of book & mobile camera tracking during live drag + flip animations!
       updateLayoutTargets();
       const smooth = 1 - Math.exp(-10 * dt);
 
       let coverOpenFrac = state.spread <= 0 ? 0 : state.spread >= numLeaves ? 2 : 1;
+      let animEase = 0;
       if (state.liveDrag?.kind === 'cover') {
         coverOpenFrac = state.liveDrag.progress;
-      } else if (state.flipAnim?.kind === 'cover') {
+      } else if (state.flipAnim) {
         const anim = state.flipAnim;
         const rawT = Math.min(1, (now - anim.startTime) / anim.duration);
-        const ease =
-          rawT < 0.5 ? 4 * rawT * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 3) / 2;
-        coverOpenFrac = anim.startProgress + (anim.endProgress - anim.startProgress) * ease;
+        animEase = rawT < 0.5 ? 4 * rawT * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 3) / 2;
+        if (anim.kind === 'cover') {
+          coverOpenFrac = anim.startProgress + (anim.endProgress - anim.startProgress) * animEase;
+        }
       }
 
       let targetBookX = 0;
@@ -1703,14 +1704,37 @@ export default function RulesBook3D({ regulation }) {
       state.curBookX += (targetBookX - state.curBookX) * smooth;
       bookRoot.position.x = state.curBookX;
 
-      let panSlideOffset = 0;
-      if (state.liveDrag?.kind === 'pan') {
-        const d = state.liveDrag;
-        panSlideOffset = (d.direction === 1 ? d.progress : -d.progress) * PAGE_W;
+      // Mobile live X tracking: keep camera smoothly centered over turning/panning page!
+      let mobileDynCamX = state.targetCamX;
+      if (state.isMobile) {
+        const focusToX = (f) => (f === 'left' ? -PAGE_W * 0.48 : f === 'right' ? PAGE_W * 0.48 : 0);
+        if (state.liveDrag) {
+          const d = state.liveDrag;
+          if (d.kind === 'pan') {
+            const fromF = mobileStepToTarget(d.fromStep).focus;
+            const toF = mobileStepToTarget(d.toStep).focus;
+            mobileDynCamX = focusToX(fromF) + (focusToX(toF) - focusToX(fromF)) * d.progress;
+          } else {
+            const fromF = mobileStepToTarget(d.fromStep).focus;
+            const toF = mobileStepToTarget(d.toStep).focus;
+            const tFrac = d.direction === 1 ? d.progress : 1 - d.progress;
+            mobileDynCamX = focusToX(fromF) + (focusToX(toF) - focusToX(fromF)) * tFrac;
+          }
+        } else if (state.flipAnim && state.flipAnim.targetMobileStep !== null) {
+          const anim = state.flipAnim;
+          const prevStep =
+            anim.toSpread === anim.fromSpread
+              ? anim.targetMobileStep
+              : anim.direction === 1
+              ? anim.targetMobileStep - 1
+              : anim.targetMobileStep + 1;
+          const fromF = mobileStepToTarget(prevStep).focus;
+          const toF = mobileStepToTarget(anim.targetMobileStep).focus;
+          mobileDynCamX = focusToX(fromF) + (focusToX(toF) - focusToX(fromF)) * animEase;
+        }
       }
 
-      const desiredCamX =
-        state.targetCamX + panSlideOffset + (state.zoomScale > 1.05 ? state.panX : 0);
+      const desiredCamX = mobileDynCamX + (state.zoomScale > 1.05 ? state.panX : 0);
       const desiredCamY = -0.04 + (state.zoomScale > 1.05 ? state.panY : 0);
 
       state.curCamX += (desiredCamX - state.curCamX) * smooth;
@@ -1789,10 +1813,8 @@ export default function RulesBook3D({ regulation }) {
       leftSkirtGeo.dispose();
       turnFrontGeo.dispose();
       turnBackGeo.dispose();
-      flipShadowGeo.dispose();
       contactShadowGeo.dispose();
       contactShadowMat.dispose();
-      flipShadowMat.dispose();
       leatherBoardMat.dispose();
       edgeMat.dispose();
       spineMat.dispose();
