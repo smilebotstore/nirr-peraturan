@@ -1,24 +1,43 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import RulesBook3D from '../components/RulesBook3D';
 
 export default function HomePage({ book = null, startOpen = false }) {
   const [showBook, setShowBook] = useState(startOpen);
+  const [bookReady, setBookReady] = useState(false);
 
   useEffect(() => {
     document.title = 'NIRR - Rules Nusantara';
   }, []);
 
   useEffect(() => {
-    if (startOpen) setShowBook(true);
+    if (startOpen) {
+      setBookReady(false);
+      setShowBook(true);
+    }
   }, [startOpen]);
+
+  const handleOpenBook = () => {
+    setBookReady(false);
+    setShowBook(true);
+  };
+
+  const handleCloseBook = () => {
+    setShowBook(false);
+    setBookReady(false);
+  };
+
+  const handleBookReady = useCallback(() => {
+    setBookReady(true);
+  }, []);
+
+  const isLoadingBook = showBook && (!book || !bookReady);
 
   return (
     <div className="relative min-h-[100dvh] w-full overflow-hidden bg-[#050c17] text-white select-none">
       {/* Centered Landing Page */}
       {!showBook && (
         <main className="relative min-h-[100dvh] w-full flex flex-col items-center justify-center px-5 py-10">
-          {/* Full-Bleed Server Logo Backdrop + Dark Overlay */}
           <div className="hero-logo-bg" aria-hidden="true" />
           <div className="landing-dark-tint" aria-hidden="true" />
 
@@ -40,7 +59,7 @@ export default function HomePage({ book = null, startOpen = false }) {
             {/* Trigger Button to Reveal 3D Book */}
             <button
               type="button"
-              onClick={() => setShowBook(true)}
+              onClick={handleOpenBook}
               className="inline-flex items-center justify-center gap-3 bg-white hover:bg-sky-50 text-[#061121] text-sm sm:text-base font-bold px-7 sm:px-9 py-4 rounded-full shadow-[0_12px_34px_rgba(56,189,248,0.3)] hover:shadow-[0_18px_44px_rgba(56,189,248,0.48)] hover:-translate-y-0.5 active:scale-95 transition-all duration-200 cursor-pointer group"
             >
               <span>Welcome To Rules Nusantara</span>
@@ -50,17 +69,17 @@ export default function HomePage({ book = null, startOpen = false }) {
         </main>
       )}
 
-      {/* Fullscreen Interactive 3D Book Stage (NO Prev/Next control panel) */}
+      {/* Fullscreen Interactive 3D Book Stage */}
       {showBook && (
         <section
           aria-label="Buku 3D Rules Nusantara"
-          className="relative h-[100dvh] w-full flex flex-col book-stage-bg animate-fade-up"
+          className="relative h-[100dvh] w-full flex flex-col book-stage-bg"
         >
           {/* Minimal Back Link Only */}
-          <div className="absolute top-3.5 left-3.5 sm:top-5 sm:left-5 z-30">
+          <div className="absolute top-3.5 left-3.5 sm:top-5 sm:left-5 z-50">
             <button
               type="button"
-              onClick={() => setShowBook(false)}
+              onClick={handleCloseBook}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#0a1930]/80 backdrop-blur-sm border border-sky-400/25 text-xs sm:text-sm font-semibold text-slate-200 hover:text-white hover:border-sky-400/60 active:scale-95 transition-all cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
@@ -68,14 +87,19 @@ export default function HomePage({ book = null, startOpen = false }) {
             </button>
           </div>
 
-          {!book ? (
-            <div className="flex-1 flex flex-col items-center justify-center p-10 text-slate-300 gap-3">
-              <div className="w-10 h-10 rounded-full border-2 border-sky-400/30 border-t-sky-400 animate-spin" />
-              <p className="text-sm font-medium">Menyiapkan buku 3D Rules Nusantara...</p>
-            </div>
-          ) : (
-            <RulesBook3D regulation={book} />
-          )}
+          {book && <RulesBook3D regulation={book} onReady={handleBookReady} />}
+
+          {/* Simple Loading Screen (Spinner + Text Only) */}
+          <div
+            role="status"
+            aria-live="polite"
+            className={`fixed inset-0 z-40 flex flex-col items-center justify-center gap-3.5 bg-[#050c17] transition-opacity duration-200 ${
+              isLoadingBook ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+            }`}
+          >
+            <div className="w-9 h-9 rounded-full border-2 border-sky-400/25 border-t-sky-400 animate-spin" />
+            <p className="text-sm font-medium text-slate-300">Menyiapkan buku...</p>
+          </div>
         </section>
       )}
     </div>

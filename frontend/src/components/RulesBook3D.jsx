@@ -586,9 +586,11 @@ function drawPaperPageCanvas(canvas, pageObj, side, assets, regulation, totalPag
   }
 }
 
-export default function RulesBook3D({ regulation }) {
+export default function RulesBook3D({ regulation, onReady }) {
   const containerRef = useRef(null);
   const [pageStatus, setPageStatus] = useState('Sampul Depan');
+  const onReadyRef = useRef(onReady);
+  onReadyRef.current = onReady;
 
   const bookPages = useMemo(() => {
     const list = [
@@ -1750,6 +1752,10 @@ export default function RulesBook3D({ regulation }) {
       texCache.clear();
       prewarmAround(state.spread);
       syncStaticMeshes(state.spread);
+      renderer.render(scene, camera);
+      requestAnimationFrame(() => {
+        if (!disposed) onReadyRef.current?.();
+      });
     });
 
     onResize();
