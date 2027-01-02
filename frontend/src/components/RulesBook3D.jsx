@@ -1339,7 +1339,27 @@ export default function RulesBook3D({ regulation }) {
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(onResize) : null;
     ro?.observe(el);
 
-    // === Multi-Pointer Interaction: Live Page-Play Drag + 2-Finger Pinch Zoom + PC Wheel Zoom + 3D Orbit ===
+    // === Multi-Pointer Interaction: Left-Button Page Click/Play + Raycasted 3D Orbit + Zoom ===
+    const raycaster = new THREE.Raycaster();
+    const pointerNdc = new THREE.Vector2();
+    const bookHitMeshes = [
+      frontCoverMesh,
+      backCoverMesh,
+      closedRightBlock,
+      closedLeftBlock,
+      rightArchedTop,
+      leftArchedTop,
+      turnFrontMesh,
+      turnBackMesh
+    ];
+    const isHitOnBook = (clientX, clientY) => {
+      const r = el.getBoundingClientRect();
+      pointerNdc.x = ((clientX - r.left) / Math.max(1, r.width)) * 2 - 1;
+      pointerNdc.y = -(((clientY - r.top) / Math.max(1, r.height)) * 2 - 1);
+      raycaster.setFromCamera(pointerNdc, camera);
+      return raycaster.intersectObjects(bookHitMeshes, false).length > 0;
+    };
+
     const activePointers = new Map();
     let gesture = null;
 
@@ -1436,10 +1456,10 @@ export default function RulesBook3D({ regulation }) {
       }
     };
 
-    const finishOrSpringBackDrag = (drag, vx) => {
+    const finishOrSpringBackDrag = (drag, vx, dtDrag = 999, totalDx = 0) => {
       if (!drag) return;
       if (drag.kind === 'pan') {
-        if (drag.progress >= 0.34 || Math.abs(vx) > 0.3) {
+        if (drag.progress >= 0.3 || Math.abs(vx) > 0.24 || (dtDrag < 380 && Math.abs(totalDx) >= 24)) {
           state.mobileStep = drag.toStep;
         }
         updateStatusText(state.spread, state.mobileStep);
@@ -1447,8 +1467,9 @@ export default function RulesBook3D({ regulation }) {
         return;
       }
 
+      const quickFlick = dtDrag < 380 && Math.abs(totalDx) >= 24;
       if (drag.direction === 1) {
-        const commit = drag.progress >= 0.38 || vx < -0.32;
+        const commit = drag.progress >= 0.3 || vx < -0.25 || (quickFlick && totalDx < 0);
         if (commit) {
           startFlip(drag.toSpread, drag.toStep ?? null, drag.progress, drag.cornerBias);
         } else {
@@ -1466,7 +1487,7 @@ export default function RulesBook3D({ regulation }) {
           };
         }
       } else {
-        const commit = drag.progress <= 0.62 || vx > 0.32;
+        const commit = drag.progress <= 0.7 || vx > 0.25 || (quickFlick && totalDx > 0);
         if (commit) {
           startFlip(drag.toSpread, drag.toStep ?? null, drag.progress, drag.cornerBias);
         } else {
@@ -1499,7 +1520,6 @@ export default function RulesBook3D({ regulation }) {
     };
 
     const onPointerDown = (e) => {
-      if (e.button === 2) return;
       try {
         dom.setPointerCapture?.(e.pointerId);
       } catch (_) {}
@@ -1507,7 +1527,7 @@ export default function RulesBook3D({ regulation }) {
 
       if (activePointers.size === 2) {
         if (state.liveDrag) {
-          finishOrSpringBackDrag(state.liveDrag, 0);
+          finishOrSpringBackDrag(state.liveDrag, 0, 999, 0);
         }
         const m = getPinchMetrics();
         gesture = {
@@ -1521,8 +1541,12 @@ export default function RulesBook3D({ regulation }) {
 
       if (state.flipAnim) return;
       const now = performance.now();
+      const isRightOrMiddle = e.button === 2 || e.button === 1;
+      const onBook = !isRightOrMiddle && isHitOnBook(e.clientX, e.clientY);
+
       gesture = {
-        mode: 'pending',
+        mode: isRightOrMiddle ? 'orbit' : 'pending',
+        onBook,
         startX: e.clientX,
         startY: e.clientY,
         lastX: e.clientX,
@@ -1536,11 +1560,11 @@ export default function RulesBook3D({ regulation }) {
 
     const onPointerMove = (e) => {
       const rect = el.getBoundingClientRect();
-      if (!state.isMobile && activePointers.size === 0) {
+      if (!state.isMobile && activePointers.size === 0 && !state.flipAnim) {
         const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
         const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
-        state.hoverYaw = nx * 0.1;
-        state.hoverPitch = ny * 0.06;
+        state.hoverYaw = nx * 0.035;
+        state.hoverPitch = ny * 0.022;
       }
 
       if (!activePointers.has(e.pointerId)) return;
@@ -1578,7 +1602,12 @@ export default function RulesBook3D({ regulation }) {
       const totalDy = e.clientY - gesture.startY;
 
       if (gesture.mode === 'pending' && gesture.totalMove > 14) {
-        if (Math.abs(totalDx) >= Math.abs(totalDy) * 0.85) {
+        // On PC left-button ON the book: ALWAYS turn/drag page (NEVER hijack into 3D rotation!)
+        const preferPage =
+          (!state.isMobile && gesture.onBook) ||
+          Math.abs(totalDx) >= Math.abs(totalDy) * 0.72;
+
+        if (preferPage && Math.abs(totalDx) >= 4) {
           const dir = totalDx < 0 ? 1 : -1;
           const relY = ((gesture.startY - rect.top) / Math.max(1, rect.height)) * 2 - 1;
           const cornerBias = Math.max(-0.45, Math.min(0.45, relY * 0.55));
@@ -1587,15 +1616,15 @@ export default function RulesBook3D({ regulation }) {
             state.liveDrag = drag;
             gesture.mode = 'page-drag';
           } else {
-            gesture.mode = 'orbit';
+            gesture.mode = state.isMobile || !gesture.onBook ? 'orbit' : 'pending';
           }
-        } else {
+        } else if (state.isMobile || !gesture.onBook) {
           gesture.mode = 'orbit';
         }
       }
 
       if (gesture.mode === 'page-drag' && state.liveDrag) {
-        const dragSpan = Math.min(state.isMobile ? rect.width * 0.58 : rect.width * 0.36, 300);
+        const dragSpan = Math.min(state.isMobile ? rect.width * 0.58 : rect.width * 0.34, 280);
         const drag = state.liveDrag;
 
         if (drag.kind === 'pan') {
@@ -1628,11 +1657,11 @@ export default function RulesBook3D({ regulation }) {
 
       if (g.mode === 'page-drag' && state.liveDrag) {
         const dtDrag = performance.now() - g.downTime;
-        const recentFlick = performance.now() - g.lastMoveTime < 120;
-        const quickSwipe = dtDrag < 280 && Math.abs(e.clientX - g.startX) > 28;
-        const effectiveVx = recentFlick || quickSwipe ? g.vx : 0;
-        // Small accidental mouse nudge (< 24px total drag) turns page normally as a click!
-        if (g.totalMove < 24 && dtDrag < 380) {
+        const totalDx = e.clientX - g.startX;
+        const recentFlick = performance.now() - g.lastMoveTime < 140;
+        const effectiveVx = recentFlick ? g.vx : 0;
+
+        if (g.totalMove < 26 && dtDrag < 420) {
           const drag = state.liveDrag;
           state.liveDrag = null;
           if (drag.kind === 'sheet' || drag.kind === 'cover' || drag.kind === 'back') {
@@ -1643,15 +1672,15 @@ export default function RulesBook3D({ regulation }) {
           }
           return;
         }
-        finishOrSpringBackDrag(state.liveDrag, effectiveVx);
+        finishOrSpringBackDrag(state.liveDrag, effectiveVx, dtDrag, totalDx);
         return;
       }
 
-      const dt = performance.now() - g.downTime;
       const rect = el.getBoundingClientRect();
       const relX = (e.clientX - rect.left) / Math.max(1, rect.width);
 
-      if ((g.mode === 'pending' || (g.mode === 'orbit' && g.totalMove < 22)) && g.totalMove < 22 && dt < 450) {
+      // Any clean click on the book (no orbital drag) turns the page immediately!
+      if (g.mode === 'pending' && g.totalMove < 26) {
         if ((state.spread <= 0 && !state.isMobile) || (state.isMobile && state.mobileStep === 0)) {
           goNext();
         } else if (state.spread >= numLeaves && !state.isMobile) {
@@ -1663,6 +1692,8 @@ export default function RulesBook3D({ regulation }) {
         }
       }
     };
+
+    const onContextMenu = (e) => e.preventDefault();
 
     const onWheel = (e) => {
       e.preventDefault();
@@ -1681,6 +1712,7 @@ export default function RulesBook3D({ regulation }) {
 
     const dom = renderer.domElement;
     dom.addEventListener('pointerdown', onPointerDown);
+    dom.addEventListener('contextmenu', onContextMenu);
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
     window.addEventListener('pointercancel', onPointerUp);
@@ -1860,6 +1892,7 @@ export default function RulesBook3D({ regulation }) {
       ro?.disconnect();
       window.removeEventListener('resize', onResize);
       dom.removeEventListener('pointerdown', onPointerDown);
+      dom.removeEventListener('contextmenu', onContextMenu);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('pointercancel', onPointerUp);
@@ -1908,7 +1941,7 @@ export default function RulesBook3D({ regulation }) {
           {pageStatus}
         </div>
         <div className="text-[10.5px] sm:text-[11px] text-slate-400/75">
-          Tarik atau ketuk halaman untuk membalik • Scroll / 2 jari untuk zoom
+          Klik / geser halaman untuk membalik • Klik kanan + tarik putar 3D • Scroll / 2 jari zoom
         </div>
       </div>
     </div>
