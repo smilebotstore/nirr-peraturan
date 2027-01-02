@@ -749,9 +749,11 @@ export default function RulesBook3D({ regulation, onReady }) {
       }
     };
 
-    // === Construct Physical 3D Book with Curved Spine & Arched Open Pages ===
+    // === Construct Physical 3D Book inside Centered Pivot (`outerPivot` rotates 360° in place!) ===
+    const outerPivot = new THREE.Group();
+    scene.add(outerPivot);
     const bookRoot = new THREE.Group();
-    scene.add(bookRoot);
+    outerPivot.add(bookRoot);
 
     const paperEdgeTex = createPaperEdgeTexture();
     const initialSpineTex = createSpineTexture(null);
@@ -820,23 +822,20 @@ export default function RulesBook3D({ regulation, onReady }) {
     backCoverMesh.position.set(COVER_W / 2, 0, 0);
     backCoverPivot.add(backCoverMesh);
 
-    // 3. Cylindrical Ribbed Leather Spine
+    // 3. Solid Closed 360° Cylindrical Leather Spine (seals top/bottom & back spine joints completely!)
     const spineMat = new THREE.MeshStandardMaterial({
       map: initialSpineTex,
-      roughness: 0.7,
-      metalness: 0.1,
-      side: THREE.DoubleSide
+      roughness: 0.72,
+      metalness: 0.08
     });
     const spineRadius = (BLOCK_THICK + COVER_THICK * 2) * 0.5;
     const spineGeo = new THREE.CylinderGeometry(
       spineRadius,
       spineRadius,
       COVER_H,
-      18,
+      24,
       1,
-      false,
-      Math.PI * 0.5,
-      Math.PI
+      false
     );
     const spineMesh = new THREE.Mesh(spineGeo, spineMat);
     spineMesh.rotation.y = Math.PI * 0.5;
@@ -999,6 +998,7 @@ export default function RulesBook3D({ regulation, onReady }) {
       liveDrag: null,
       orbitYaw: 0,
       orbitPitch: 0,
+      resetOrbit: false,
       hoverYaw: 0,
       hoverPitch: 0,
       zoomScale: 1.0,
@@ -1083,12 +1083,12 @@ export default function RulesBook3D({ regulation, onReady }) {
         rightPageFaceMat.map = getPageTexture(2, 'right');
 
         spineMesh.visible = true;
-        spineMesh.position.set(0, 0, 0);
+        spineMesh.position.set(0.015, 0, 0);
         spineMesh.rotation.set(0, Math.PI * 0.5, 0);
-        spineMesh.scale.set(1, 1, 1);
+        spineMesh.scale.set(1.05, 1.005, 1.04);
       } else if (spread >= numLeaves) {
-        frontCoverPivot.position.set(0, 0, -BLOCK_THICK / 2 - COVER_THICK / 2 - 0.006);
-        frontCoverPivot.rotation.y = -Math.PI - 0.015;
+        frontCoverPivot.position.set(0, 0, -BLOCK_THICK / 2 - COVER_THICK / 2);
+        frontCoverPivot.rotation.y = -Math.PI;
         backCoverPivot.position.set(0, 0, BLOCK_THICK / 2 + COVER_THICK / 2);
         backCoverPivot.rotation.y = -Math.PI;
 
@@ -1102,9 +1102,9 @@ export default function RulesBook3D({ regulation, onReady }) {
         leftPageFaceMat.map = getPageTexture(bookPages.length - 3, 'left');
 
         spineMesh.visible = true;
-        spineMesh.position.set(0, 0, 0);
+        spineMesh.position.set(-0.015, 0, 0);
         spineMesh.rotation.set(0, -Math.PI * 0.5, 0);
-        spineMesh.scale.set(1, 1, 1);
+        spineMesh.scale.set(1.05, 1.005, 1.04);
       } else {
         // Keep both open covers completely flat & flush under the paper stacks (0mm gap!)
         frontCoverPivot.position.set(0, 0, -BLOCK_THICK / 2 - COVER_THICK / 2);
@@ -1133,9 +1133,9 @@ export default function RulesBook3D({ regulation, onReady }) {
         }
 
         spineMesh.visible = true;
-        spineMesh.position.set(0, 0, -BLOCK_THICK / 2 - COVER_THICK / 2 - 0.008);
+        spineMesh.position.set(0, 0, -BLOCK_THICK / 2 - COVER_THICK / 2 - 0.004);
         spineMesh.rotation.set(0, 0, 0);
-        spineMesh.scale.set(0.95, 1, 0.42);
+        spineMesh.scale.set(0.42, 1.005, 1.15);
       }
     };
 
@@ -1193,9 +1193,9 @@ export default function RulesBook3D({ regulation, onReady }) {
         rightPageFaceMat.map = getPageTexture(2, 'right');
 
         spineMesh.visible = true;
-        spineMesh.position.set(0, 0, (frontZ + coverEndZ) * 0.5 - 0.008 * progress);
+        spineMesh.position.set(0.015 * (1 - progress), 0, (frontZ + coverEndZ) * 0.5 - 0.004 * progress);
         spineMesh.rotation.set(0, Math.PI * 0.5 * (1 - progress), 0);
-        spineMesh.scale.set(1 - progress * 0.05, 1, 1 - progress * 0.58);
+        spineMesh.scale.set(1.05 - progress * 0.63, 1.005, 1.04 + progress * 0.11);
       } else if (kind === 'back') {
         const backStartZ = -BLOCK_THICK / 2 - COVER_THICK / 2;
         const backEndZ = BLOCK_THICK / 2 + COVER_THICK / 2;
@@ -1217,9 +1217,9 @@ export default function RulesBook3D({ regulation, onReady }) {
         leftPageFaceMat.map = getPageTexture(bookPages.length - 3, 'left');
 
         spineMesh.visible = true;
-        spineMesh.position.set(0, 0, (backStartZ + backZ) * 0.5 - 0.008 * (1 - progress));
+        spineMesh.position.set(-0.015 * progress, 0, (backStartZ + backZ) * 0.5 - 0.004 * (1 - progress));
         spineMesh.rotation.set(0, -Math.PI * 0.5 * progress, 0);
-        spineMesh.scale.set(0.95 + progress * 0.05, 1, 0.42 + progress * 0.58);
+        spineMesh.scale.set(0.42 + progress * 0.63, 1.005, 1.15 - progress * 0.11);
       } else {
         const leftS = Math.max(fromSp, toSp);
         const rightS = Math.min(fromSp, toSp);
@@ -1257,6 +1257,11 @@ export default function RulesBook3D({ regulation, onReady }) {
         startProgOverride !== null ? startProgOverride : direction === 1 ? 0.001 : 0.999;
       const endProgress = direction === 1 ? 0.999 : 0.001;
       const dist = Math.abs(endProgress - startProgress);
+
+      // Smoothly bring any 360° rotated angle back toward upright reading angle on page flip
+      const twoPi = Math.PI * 2;
+      state.orbitYaw = ((((state.orbitYaw + Math.PI) % twoPi) + twoPi) % twoPi) - Math.PI;
+      state.resetOrbit = true;
 
       if (kind === 'sheet') {
         prepareSheetVisuals(fromSpread, toSpread, direction);
@@ -1366,7 +1371,14 @@ export default function RulesBook3D({ regulation, onReady }) {
       pointerNdc.x = ((clientX - r.left) / Math.max(1, r.width)) * 2 - 1;
       pointerNdc.y = -(((clientY - r.top) / Math.max(1, r.height)) * 2 - 1);
       raycaster.setFromCamera(pointerNdc, camera);
-      return raycaster.intersectObjects(bookHitMeshes, false).length > 0;
+      return raycaster.intersectObjects(bookHitMeshes, false).some((hit) => {
+        let cur = hit.object;
+        while (cur) {
+          if (!cur.visible) return false;
+          cur = cur.parent;
+        }
+        return true;
+      });
     };
 
     const activePointers = new Map();
@@ -1610,25 +1622,35 @@ export default function RulesBook3D({ regulation, onReady }) {
       const totalDx = e.clientX - gesture.startX;
       const totalDy = e.clientY - gesture.startY;
 
+      // Full 360° horizontal orbit (`orbitYaw` unclamped) + generous vertical tilt!
       if (gesture.mode === 'pending' && gesture.totalMove > 14) {
-        // On PC left-button ON the book: ALWAYS turn/drag page (NEVER hijack into 3D rotation!)
-        const preferPage =
-          (!state.isMobile && gesture.onBook) ||
-          Math.abs(totalDx) >= Math.abs(totalDy) * 0.72;
-
-        if (preferPage && Math.abs(totalDx) >= 4) {
-          const dir = totalDx < 0 ? 1 : -1;
-          const relY = ((gesture.startY - rect.top) / Math.max(1, rect.height)) * 2 - 1;
-          const cornerBias = Math.max(-0.45, Math.min(0.45, relY * 0.55));
-          const drag = initLiveDrag(dir, cornerBias);
-          if (drag) {
-            state.liveDrag = drag;
-            gesture.mode = 'page-drag';
-          } else {
-            gesture.mode = state.isMobile || !gesture.onBook ? 'orbit' : 'pending';
-          }
-        } else if (state.isMobile || !gesture.onBook) {
+        if (!gesture.onBook) {
+          // Touching/dragging outside the book ALWAYS triggers effortless 360° rotation!
           gesture.mode = 'orbit';
+          state.resetOrbit = false;
+        } else {
+          const preferPage =
+            (!state.isMobile && gesture.onBook) ||
+            Math.abs(totalDx) > Math.abs(totalDy) * 1.45;
+
+          if (preferPage && Math.abs(totalDx) >= 4) {
+            const dir = totalDx < 0 ? 1 : -1;
+            const relY = ((gesture.startY - rect.top) / Math.max(1, rect.height)) * 2 - 1;
+            const cornerBias = Math.max(-0.45, Math.min(0.45, relY * 0.55));
+            const drag = initLiveDrag(dir, cornerBias);
+            if (drag) {
+              state.liveDrag = drag;
+              gesture.mode = 'page-drag';
+              state.resetOrbit = true;
+            } else {
+              gesture.mode = 'orbit';
+              state.resetOrbit = false;
+            }
+          } else if (state.isMobile) {
+            // Vertical drag anywhere on Mobile enters continuous 360° 3D rotation!
+            gesture.mode = 'orbit';
+            state.resetOrbit = false;
+          }
         }
       }
 
@@ -1649,8 +1671,10 @@ export default function RulesBook3D({ regulation, onReady }) {
           applyTurnProgress(drag.kind, p, drag.cornerBias, drag.fromSpread, drag.toSpread);
         }
       } else if (gesture.mode === 'orbit') {
-        state.orbitYaw = Math.max(-0.72, Math.min(0.72, state.orbitYaw + dx * 0.0046));
-        state.orbitPitch = Math.max(-0.48, Math.min(0.5, state.orbitPitch + dy * 0.0046));
+        state.resetOrbit = false;
+        const rotSens = state.isMobile ? 0.013 : 0.008;
+        state.orbitYaw += dx * rotSens;
+        state.orbitPitch = Math.max(-1.35, Math.min(1.35, state.orbitPitch + dy * rotSens));
       }
     };
 
@@ -1688,8 +1712,13 @@ export default function RulesBook3D({ regulation, onReady }) {
       const rect = el.getBoundingClientRect();
       const relX = (e.clientX - rect.left) / Math.max(1, rect.width);
 
-      // Any clean click on the book (no orbital drag) turns the page immediately!
+      // Any clean click on the book (no orbital drag) turns the page immediately;
+      // tapping outside while rotated smoothly snaps the book back to reading view.
       if (g.mode === 'pending' && g.totalMove < 26) {
+        if (!g.onBook && (Math.abs(state.orbitYaw) > 0.12 || Math.abs(state.orbitPitch) > 0.12)) {
+          state.resetOrbit = true;
+          return;
+        }
         if ((state.spread <= 0 && !state.isMobile) || (state.isMobile && state.mobileStep === 0)) {
           goNext();
         } else if (state.spread >= numLeaves && !state.isMobile) {
@@ -1813,12 +1842,16 @@ export default function RulesBook3D({ regulation, onReady }) {
       if (coverOpenFrac <= 1) {
         targetBookX = -PAGE_W * 0.5 * (1 - coverOpenFrac);
       } else {
-        targetBookX = PAGE_W * 0.5;
+        targetBookX = PAGE_W * 0.5 * (coverOpenFrac - 1);
       }
       state.curBookX += (targetBookX - state.curBookX) * smooth;
       bookRoot.position.x = state.curBookX;
 
-      // Mobile live X tracking: keep camera smoothly centered over turning/panning page!
+      const spreadOpen = coverOpenFrac > 0.35 && coverOpenFrac < 1.5;
+      const orbitAmt = Math.min(1, (Math.abs(state.orbitYaw) + Math.abs(state.orbitPitch)) / 0.25);
+
+      // Mobile live X tracking: keep camera smoothly centered over turning/panning page,
+      // and auto-center & zoom out slightly when spinning 360° so the whole book stays in view!
       let mobileDynCamX = state.targetCamX;
       if (state.isMobile) {
         const focusToX = (f) => (f === 'left' ? -PAGE_W * 0.48 : f === 'right' ? PAGE_W * 0.48 : 0);
@@ -1846,29 +1879,35 @@ export default function RulesBook3D({ regulation, onReady }) {
           const toF = mobileStepToTarget(anim.targetMobileStep).focus;
           mobileDynCamX = focusToX(fromF) + (focusToX(toF) - focusToX(fromF)) * animEase;
         }
+        if (orbitAmt > 0.001) {
+          mobileDynCamX *= 1 - orbitAmt;
+        }
       }
 
       const desiredCamX = mobileDynCamX + (state.zoomScale > 1.05 ? state.panX : 0);
       const desiredCamY = -0.04 + (state.zoomScale > 1.05 ? state.panY : 0);
+      const desiredCamZ = state.targetCamZ + (state.isMobile && spreadOpen ? orbitAmt * 2.2 : 0);
 
       state.curCamX += (desiredCamX - state.curCamX) * smooth;
       state.curCamY += (desiredCamY - state.curCamY) * smooth;
-      state.curCamZ += (state.targetCamZ - state.curCamZ) * smooth;
+      state.curCamZ += (desiredCamZ - state.curCamZ) * smooth;
 
       camera.position.set(state.curCamX, state.curCamY, state.curCamZ);
       camera.lookAt(state.curCamX, state.curCamY + 0.04, 0);
 
-      const spreadOpen = coverOpenFrac > 0.35 && coverOpenFrac < 1.5;
-      contactShadowMesh.position.set(
-        spreadOpen ? 0 : state.curBookX + (coverOpenFrac < 1 ? PAGE_W * 0.5 : -PAGE_W * 0.5),
-        -0.1,
-        -2.35
-      );
+      contactShadowMesh.position.set(0, -0.1, -2.35);
       contactShadowMesh.scale.set(spreadOpen ? 1.55 : 0.92, 1.0, 1.0);
 
       if (activePointers.size === 0) {
-        state.orbitYaw *= Math.pow(0.06, dt);
-        state.orbitPitch *= Math.pow(0.06, dt);
+        if (state.resetOrbit) {
+          state.orbitYaw *= Math.pow(0.015, dt);
+          state.orbitPitch *= Math.pow(0.015, dt);
+          if (Math.abs(state.orbitYaw) < 0.005 && Math.abs(state.orbitPitch) < 0.005) {
+            state.orbitYaw = 0;
+            state.orbitPitch = 0;
+            state.resetOrbit = false;
+          }
+        }
         if (state.zoomScale <= 1.05) {
           state.panX *= Math.pow(0.04, dt);
           state.panY *= Math.pow(0.04, dt);
@@ -1891,8 +1930,8 @@ export default function RulesBook3D({ regulation, onReady }) {
         ? -0.16
         : mobileFocusYaw;
 
-      bookRoot.rotation.x = defaultPitch + state.orbitPitch + state.hoverPitch;
-      bookRoot.rotation.y = defaultYaw + state.orbitYaw + state.hoverYaw;
+      outerPivot.rotation.x = defaultPitch + state.orbitPitch + state.hoverPitch;
+      outerPivot.rotation.y = defaultYaw + state.orbitYaw + state.hoverYaw;
 
       renderer.render(scene, camera);
     };
@@ -1954,7 +1993,7 @@ export default function RulesBook3D({ regulation, onReady }) {
           {pageStatus}
         </div>
         <div className="text-[10.5px] sm:text-[11px] text-slate-400/75">
-          Klik / geser halaman untuk membalik • Klik kanan + tarik putar 3D • Scroll / 2 jari zoom
+          Geser / ketuk halaman • Tarik luar / vertikal putar 360° • 2 jari / scroll zoom
         </div>
       </div>
     </div>
