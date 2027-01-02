@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import HomePage from './pages/HomePage';
-import BookViewerPage from './pages/BookViewerPage';
 import { fetchRegulationBook } from './api/client';
 
 export default function App() {
@@ -16,8 +15,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/" element={<HomePage book={book} />} />
-      <Route path="/buku/:slug" element={<BookViewerPage />} />
-      <Route path="/rules" element={<Navigate to="/buku/rules-nusantara" replace />} />
+      <Route path="/buku/:slug" element={<HomePage book={book} startOpen />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

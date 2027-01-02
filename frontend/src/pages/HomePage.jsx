@@ -1,261 +1,83 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import {
-  ArrowRight,
-  BookOpen,
-  Calendar,
-  FileText,
-  Search,
-  ShieldCheck,
-  X
-} from 'lucide-react';
-import Navbar from '../components/Navbar';
-import MiniBookCover from '../components/MiniBookCover';
-import { searchRegulations } from '../api/client';
+import React, { useEffect, useState } from 'react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
+import RulesBook3D from '../components/RulesBook3D';
 
-export default function HomePage({ book = null }) {
-  const [query, setQuery] = useState('');
-  const [searchResults, setSearchResults] = useState(null);
-  const [searching, setSearching] = useState(false);
-  const searchInputRef = useRef(null);
-  const daftarRef = useRef(null);
+export default function HomePage({ book = null, startOpen = false }) {
+  const [showBook, setShowBook] = useState(startOpen);
 
   useEffect(() => {
     document.title = 'NIRR - Rules Nusantara';
   }, []);
 
   useEffect(() => {
-    const trimmed = query.trim();
-    if (!trimmed) {
-      setSearchResults(null);
-      setSearching(false);
-      return;
-    }
-    setSearching(true);
-    const timer = setTimeout(() => {
-      searchRegulations({ q: trimmed })
-        .then((data) => setSearchResults(data.regulations || []))
-        .catch(() => setSearchResults([]))
-        .finally(() => setSearching(false));
-    }, 180);
-    return () => clearTimeout(timer);
-  }, [query]);
-
-  const scrollToSearch = () => {
-    daftarRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    setTimeout(() => searchInputRef.current?.focus(), 320);
-  };
-
-  const chapters = book?.toc || [];
-  const totalPages = book?.stats?.bookPages || 46;
-  const totalBab = book?.stats?.babCount || 15;
-  const totalPasal = book?.stats?.pasalCount || 23;
+    if (startOpen) setShowBook(true);
+  }, [startOpen]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#061121]">
-      <Navbar onQuickSearch={scrollToSearch} />
+    <div className="relative min-h-[100dvh] w-full overflow-hidden bg-[#050c17] text-white select-none">
+      {/* Centered Landing Page */}
+      {!showBook && (
+        <main className="relative min-h-[100dvh] w-full flex flex-col items-center justify-center px-5 py-10">
+          {/* Full-Bleed Server Logo Backdrop + Dark Overlay */}
+          <div className="hero-logo-bg" aria-hidden="true" />
+          <div className="landing-dark-tint" aria-hidden="true" />
 
-      {/* HERO SECTION: Full-Bleed NIRR Logo Background + Dark Overlay */}
-      <section className="hero-section py-20 sm:py-24 px-5">
-        <div className="hero-logo-bg" aria-hidden="true" />
-        <div className="hero-dark-tint" aria-hidden="true" />
-
-        <div className="relative z-10 max-w-[880px] mx-auto text-center animate-fade-up">
-          <div className="inline-flex items-center gap-2.5 text-[11px] sm:text-[11.5px] font-bold tracking-[0.22em] uppercase text-sky-300 bg-sky-400/10 border border-sky-400/25 px-4 py-1.5 rounded-full mb-5">
-            <span className="w-2 h-2 rounded-full bg-sky-400 shadow-[0_0_10px_#38bdf8]" />
-            Peraturan Resmi Komunitas NIRR
-          </div>
-
-          <h1 className="text-4xl sm:text-6xl md:text-7xl font-extrabold tracking-tight leading-[1.08] text-white drop-shadow-[0_10px_36px_rgba(0,0,0,0.65)] mb-4">
-            Welcome To Rules Nusantara
-          </h1>
-
-          <p className="text-sm sm:text-lg font-medium text-slate-200 leading-relaxed max-w-[600px] mx-auto mb-8">
-            Pedoman resmi tata tertib, etika roleplay, keamanan komunitas, anti-leak Nusantara
-            Emas V5, dan ketentuan sanksi anggota NIRR.
-          </p>
-
-          <Link
-            to="/buku/rules-nusantara"
-            className="inline-flex items-center gap-2.5 bg-white hover:bg-sky-50 text-[#061121] text-[15px] font-bold px-7 py-3.5 rounded-full shadow-[0_10px_30px_rgba(56,189,248,0.26)] hover:shadow-[0_16px_38px_rgba(56,189,248,0.4)] hover:-translate-y-0.5 active:scale-95 transition-all duration-200 cursor-pointer group"
-          >
-            <BookOpen className="w-4 h-4" />
-            Buka Buku Rules Nusantara
-            <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
-          </Link>
-        </div>
-      </section>
-
-      {/* MAIN CONTENT: Single Book Showcase + Search & Chapter List */}
-      <main className="flex-1 max-w-[1060px] w-full mx-auto px-4 sm:px-5 pt-10 pb-20">
-        {/* Single Book Card */}
-        <section aria-label="Buku Rules Nusantara" className="mb-12 animate-fade-up">
-          <Link
-            to="/buku/rules-nusantara"
-            className="group flex flex-col md:flex-row md:items-center gap-5 sm:gap-6 p-5 sm:p-6 rounded-2xl bg-gradient-to-br from-[#102442]/95 to-[#0a182e]/95 border border-sky-400/20 hover:border-sky-400/50 hover:-translate-y-1 hover:shadow-[0_16px_36px_rgba(3,10,22,0.55),0_0_22px_rgba(56,189,248,0.12)] active:scale-[0.99] transition-all duration-200"
-          >
-            <div className="flex items-start gap-5 flex-1 min-w-0">
-              <MiniBookCover />
-              <div className="flex-1 min-w-0">
-                <div className="inline-flex items-center font-mono text-[11px] font-semibold text-sky-300 bg-sky-400/12 border border-sky-400/25 px-2.5 py-1 rounded-lg mb-2 uppercase">
-                  Peraturan Resmi NIRR
-                </div>
-                <h2 className="text-xl sm:text-2xl font-bold text-white leading-snug mb-1.5">
-                  Rules Nusantara
-                </h2>
-                <p className="text-[13.5px] sm:text-sm text-slate-400 leading-relaxed mb-3.5">
-                  Wajib dibaca, dipahami, dan ditaati oleh seluruh anggota lama maupun anggota
-                  baru Nusantara Indonesia Roblox Roleplay (NIRR) tanpa terkecuali.
-                </p>
-                <div className="flex items-center gap-4 flex-wrap text-xs text-slate-400">
-                  <span className="inline-flex items-center gap-1.5">
-                    <BookOpen className="w-3.5 h-3.5 text-sky-400" />
-                    {totalBab} BAB
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <FileText className="w-3.5 h-3.5 text-sky-400" />
-                    {totalPasal} Pasal
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <ShieldCheck className="w-3.5 h-3.5 text-sky-400" />
-                    {totalPages} Halaman
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Calendar className="w-3.5 h-3.5 text-sky-400" />
-                    Founder &amp; Co-Founder NIRR
-                  </span>
-                </div>
-              </div>
+          <div className="relative z-10 flex flex-col items-center text-center max-w-[780px] mx-auto animate-fade-up">
+            {/* Server Logo above Big Title */}
+            <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-[24px] overflow-hidden border-2 border-sky-400/50 shadow-[0_14px_40px_rgba(56,189,248,0.28)] bg-[#0c2344] mb-6">
+              <img
+                src="/logo-nirr.jpg"
+                alt="Logo Server NIRR"
+                className="w-full h-full object-cover block"
+              />
             </div>
 
-            <div className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white group-hover:bg-sky-100 text-[#061121] text-[13.5px] font-bold shrink-0 shadow-[0_8px_22px_rgba(56,189,248,0.22)] transition-all group-hover:translate-x-1">
-              Buka Buku
-              <ArrowRight className="w-4 h-4" />
-            </div>
-          </Link>
-        </section>
+            {/* Big Centered Title */}
+            <h1 className="text-4xl sm:text-6xl md:text-7xl font-extrabold tracking-tight leading-[1.08] text-white drop-shadow-[0_10px_36px_rgba(0,0,0,0.65)] mb-8">
+              Rules Nusantara
+            </h1>
 
-        {/* Search & Daftar Bab */}
-        <section ref={daftarRef} id="daftar-bab" aria-labelledby="daftar-heading">
-          <div className="flex items-end justify-between gap-4 mb-4 flex-wrap">
-            <div>
-              <h2 id="daftar-heading" className="text-xl sm:text-2xl font-extrabold text-white">
-                Daftar Isi Rules Nusantara
-              </h2>
-              <p className="text-sm text-slate-400 mt-1">
-                Cari pasal atau pilih salah satu BAB untuk langsung membuka halaman buku.
-              </p>
-            </div>
-            {query.trim() && (
-              <button
-                type="button"
-                onClick={() => setQuery('')}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-300 bg-sky-400/12 border border-sky-400/30 px-3 py-1.5 rounded-full hover:bg-sky-400/20 cursor-pointer"
-              >
-                Bersihkan Pencarian
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
+            {/* Trigger Button to Reveal 3D Book */}
+            <button
+              type="button"
+              onClick={() => setShowBook(true)}
+              className="inline-flex items-center justify-center gap-3 bg-white hover:bg-sky-50 text-[#061121] text-sm sm:text-base font-bold px-7 sm:px-9 py-4 rounded-full shadow-[0_12px_34px_rgba(56,189,248,0.3)] hover:shadow-[0_18px_44px_rgba(56,189,248,0.48)] hover:-translate-y-0.5 active:scale-95 transition-all duration-200 cursor-pointer group"
+            >
+              <span>Welcome To Rules Nusantara</span>
+              <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 transition-transform duration-200 group-hover:translate-x-1" />
+            </button>
+          </div>
+        </main>
+      )}
+
+      {/* Fullscreen Interactive 3D Book Stage (NO Prev/Next control panel) */}
+      {showBook && (
+        <section
+          aria-label="Buku 3D Rules Nusantara"
+          className="relative h-[100dvh] w-full flex flex-col book-stage-bg animate-fade-up"
+        >
+          {/* Minimal Back Link Only */}
+          <div className="absolute top-3.5 left-3.5 sm:top-5 sm:left-5 z-30">
+            <button
+              type="button"
+              onClick={() => setShowBook(false)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#0a1930]/80 backdrop-blur-sm border border-sky-400/25 text-xs sm:text-sm font-semibold text-slate-200 hover:text-white hover:border-sky-400/60 active:scale-95 transition-all cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              Kembali
+            </button>
           </div>
 
-          {/* Search Input */}
-          <div className="relative mb-6">
-            <input
-              ref={searchInputRef}
-              id="rules-search"
-              name="rulesSearch"
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Cari aturan: alt account, anti-leak, doxing, Nusantara Emas V5, sanksi..."
-              aria-label="Cari aturan dalam Rules Nusantara"
-              className="w-full py-3.5 sm:py-4 pl-5 pr-12 rounded-2xl bg-[#0f223f]/85 border-[1.5px] border-sky-400/18 text-white placeholder-slate-500 text-sm sm:text-[15px] focus:outline-none focus:border-sky-400 focus:ring-4 focus:ring-sky-400/15 transition-all"
-            />
-            <Search className="w-5 h-5 text-slate-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
-          </div>
-
-          {query.trim() ? (
-            <div>
-              <div className="text-xs font-mono text-sky-300 mb-3">
-                {searching
-                  ? 'Mencari di dalam Rules Nusantara...'
-                  : searchResults?.length
-                  ? `Ditemukan kecocokan untuk "${query.trim()}"`
-                  : `Tidak ditemukan kecocokan untuk "${query.trim()}"`}
-              </div>
-
-              {searchResults && searchResults.length > 0 && (
-                <div className="space-y-3">
-                  {searchResults.map((reg) => (
-                    <Link
-                      key={reg.slug}
-                      to={
-                        reg.matchPage
-                          ? `/buku/${reg.slug}?page=${reg.matchPage}`
-                          : `/buku/${reg.slug}`
-                      }
-                      className="group flex items-center justify-between gap-4 p-5 rounded-2xl bg-gradient-to-br from-[#102442] to-[#0b1a31] border border-sky-400/20 hover:border-sky-400/50 transition-all"
-                    >
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap mb-1.5">
-                          <span className="font-mono text-[11px] font-semibold text-sky-300 bg-sky-400/12 border border-sky-400/25 px-2.5 py-0.5 rounded-full">
-                            RULES NUSANTARA
-                          </span>
-                          {reg.matchPage && (
-                            <span className="font-mono text-[11px] text-amber-300">
-                              Cocok di Hal. {reg.matchPage}
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-sm text-slate-200 leading-relaxed line-clamp-2">
-                          {reg.matchSnippet || reg.about}
-                        </p>
-                      </div>
-                      <ArrowRight className="w-5 h-5 text-sky-300 shrink-0 transition-transform group-hover:translate-x-1 group-hover:text-white" />
-                    </Link>
-                  ))}
-                </div>
-              )}
+          {!book ? (
+            <div className="flex-1 flex flex-col items-center justify-center p-10 text-slate-300 gap-3">
+              <div className="w-10 h-10 rounded-full border-2 border-sky-400/30 border-t-sky-400 animate-spin" />
+              <p className="text-sm font-medium">Menyiapkan buku 3D Rules Nusantara...</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {chapters.map((ch, idx) => {
-                const [babPart, ...rest] = ch.label.split(' — ');
-                const titlePart = rest.join(' — ');
-                return (
-                  <Link
-                    key={idx}
-                    to={`/buku/rules-nusantara?page=${ch.page}`}
-                    className="group flex items-center justify-between gap-3 p-4 rounded-xl bg-gradient-to-br from-[#102442]/95 to-[#0b1a31]/95 border border-sky-400/16 hover:border-sky-400/50 hover:-translate-y-0.5 active:scale-[0.98] transition-all duration-150"
-                  >
-                    <div className="min-w-0">
-                      <div className="font-mono text-[11px] font-bold text-sky-400 tracking-wider">
-                        {babPart}
-                      </div>
-                      <div className="text-[13.5px] font-semibold text-slate-100 leading-snug mt-0.5 line-clamp-2">
-                        {titlePart || babPart}
-                      </div>
-                    </div>
-                    <span className="font-mono text-[11px] text-slate-400 group-hover:text-sky-300 bg-sky-400/10 px-2.5 py-1 rounded-lg shrink-0">
-                      Hal. {ch.page}
-                    </span>
-                  </Link>
-                );
-              })}
-            </div>
+            <RulesBook3D regulation={book} />
           )}
         </section>
-      </main>
-
-      <footer className="border-t border-sky-400/12 bg-[#081529]/85 py-6 px-5 text-center">
-        <div className="inline-flex items-center gap-2.5 text-sm font-semibold text-slate-200">
-          <span className="font-mono font-extrabold text-sky-400 tracking-tighter">//</span>
-          Menjaga Persatuan, Menegakkan Ketertiban, Membangun Nusantara
-        </div>
-        <p className="mt-1.5 text-xs text-slate-500">
-          Rules Nusantara — Nusantara Indonesia Roblox Roleplay (NIRR)
-        </p>
-      </footer>
+      )}
     </div>
   );
 }
