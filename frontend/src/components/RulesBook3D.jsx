@@ -125,12 +125,16 @@ function createArchedSkirtGeometry(side) {
 }
 
 // Keep bottom of arched paper stack aligned with cover while top matches arched page seam cleanly!
-function setSkirtThickness(geom, thickness) {
+function setSkirtThickness(geom, thickness, archScale = 1, restTopZ = null) {
   const pos = geom.attributes.position;
-  // Every quad has vertices (a,b) at bottom and (c,d) at top arch
+  // Every quad has vertices (0,1) at bottom and (2,3) at top arch
   for (let i = 0; i < pos.count; i += 4) {
     pos.setZ(i, -thickness);
     pos.setZ(i + 1, -thickness);
+    if (restTopZ) {
+      pos.setZ(i + 2, restTopZ[i + 2] * archScale);
+      pos.setZ(i + 3, restTopZ[i + 3] * archScale);
+    }
   }
   pos.needsUpdate = true;
 }
@@ -807,7 +811,8 @@ export default function RulesBook3D({ regulation }) {
     const spineMat = new THREE.MeshStandardMaterial({
       map: initialSpineTex,
       roughness: 0.7,
-      metalness: 0.1
+      metalness: 0.1,
+      side: THREE.DoubleSide
     });
     const spineRadius = (BLOCK_THICK + COVER_THICK * 2) * 0.5;
     const spineGeo = new THREE.CylinderGeometry(
@@ -868,6 +873,14 @@ export default function RulesBook3D({ regulation }) {
     const archedLeftGeo = createArchedPageBlockGeometry('left');
     const rightSkirtGeo = createArchedSkirtGeometry('right');
     const leftSkirtGeo = createArchedSkirtGeometry('left');
+    const restRightSkirtTopZ = new Float32Array(rightSkirtGeo.attributes.position.count);
+    for (let i = 0; i < restRightSkirtTopZ.length; i++) {
+      restRightSkirtTopZ[i] = rightSkirtGeo.attributes.position.getZ(i);
+    }
+    const restLeftSkirtTopZ = new Float32Array(leftSkirtGeo.attributes.position.count);
+    for (let i = 0; i < restLeftSkirtTopZ.length; i++) {
+      restLeftSkirtTopZ[i] = leftSkirtGeo.attributes.position.getZ(i);
+    }
 
     const rightArchedTop = new THREE.Mesh(archedRightGeo, rightPageFaceMat);
     const rightArchedSkirt = new THREE.Mesh(rightSkirtGeo, edgeMat);
@@ -1092,13 +1105,15 @@ export default function RulesBook3D({ regulation }) {
 
         const baseZ = -BLOCK_THICK / 2;
         rightArchGroup.position.set(0, 0, baseZ + rightThick);
-        setSkirtThickness(rightSkirtGeo, rightThick);
+        rightArchedTop.scale.z = 1;
+        setSkirtThickness(rightSkirtGeo, rightThick, 1, restRightSkirtTopZ);
         rightPageFaceMat.map = getPageTexture(spread * 2, 'right');
 
         if (spread >= 2) {
           leftArchGroup.visible = true;
           leftArchGroup.position.set(0, 0, baseZ + leftThick);
-          setSkirtThickness(leftSkirtGeo, leftThick);
+          leftArchedTop.scale.z = 1;
+          setSkirtThickness(leftSkirtGeo, leftThick, 1, restLeftSkirtTopZ);
           leftPageFaceMat.map = getPageTexture(spread * 2 - 1, 'left');
         } else {
           leftArchGroup.visible = false;
@@ -1107,7 +1122,7 @@ export default function RulesBook3D({ regulation }) {
         spineMesh.visible = true;
         spineMesh.position.set(0, 0, -BLOCK_THICK / 2 - COVER_THICK / 2 - 0.012);
         spineMesh.rotation.set(0, 0, 0);
-        spineMesh.scale.set(0.95, 1, 0.48);
+        spineMesh.scale.set(0.95, 1, 0.42);
       }
     };
 
@@ -1119,6 +1134,7 @@ export default function RulesBook3D({ regulation }) {
       closedLeftBlock.visible = false;
       closedRightBlock.visible = false;
       rightArchGroup.visible = true;
+      rightArchedTop.scale.z = 1;
 
       const leftSpread = direction === 1 ? fromSpread : toSpread;
       const rightSpread = direction === 1 ? toSpread : fromSpread;
@@ -1129,14 +1145,15 @@ export default function RulesBook3D({ regulation }) {
       if (leftSpread >= 2) {
         leftArchGroup.visible = true;
         leftArchGroup.position.set(0, 0, baseZ + leftThick);
-        setSkirtThickness(leftSkirtGeo, leftThick);
+        leftArchedTop.scale.z = 1;
+        setSkirtThickness(leftSkirtGeo, leftThick, 1, restLeftSkirtTopZ);
         leftPageFaceMat.map = getPageTexture(leftSpread * 2 - 1, 'left');
       } else {
         leftArchGroup.visible = false;
       }
 
       rightArchGroup.position.set(0, 0, baseZ + rightThick);
-      setSkirtThickness(rightSkirtGeo, rightThick);
+      setSkirtThickness(rightSkirtGeo, rightThick, 1, restRightSkirtTopZ);
       rightPageFaceMat.map = getPageTexture(rightSpread * 2, 'right');
     };
 
@@ -1144,30 +1161,56 @@ export default function RulesBook3D({ regulation }) {
       if (kind === 'cover') {
         const coverStartZ = BLOCK_THICK / 2 + COVER_THICK / 2;
         const coverEndZ = -BLOCK_THICK / 2 - COVER_THICK / 2 - 0.006;
-        frontCoverPivot.position.set(0, 0, coverStartZ + (coverEndZ - coverStartZ) * progress);
+        const backFixedZ = coverEndZ;
+        const frontZ = coverStartZ + (coverEndZ - coverStartZ) * progress;
+
+        frontCoverPivot.position.set(0, 0, frontZ);
         frontCoverPivot.rotation.y = -progress * (Math.PI + 0.016);
+
+        const backStart = -BLOCK_THICK / 2 - COVER_THICK / 2;
+        const backZ = backStart + (backFixedZ - backStart) * progress;
+        backCoverPivot.position.set(0, 0, backZ);
+        backCoverPivot.rotation.y = 0.016 * progress;
+
+        const archScale = Math.max(0, Math.min(1, (progress - 0.2) / 0.8));
         closedRightBlock.visible = false;
         closedLeftBlock.visible = false;
         leftArchGroup.visible = false;
         rightArchGroup.visible = true;
-        rightArchGroup.position.set(0, 0, BLOCK_THICK / 2);
-        setSkirtThickness(rightSkirtGeo, BLOCK_THICK);
+        rightArchGroup.position.set(0, 0, BLOCK_THICK / 2 - 0.002);
+        rightArchedTop.scale.z = archScale;
+        setSkirtThickness(rightSkirtGeo, BLOCK_THICK, archScale, restRightSkirtTopZ);
         rightPageFaceMat.map = getPageTexture(2, 'right');
-        spineMesh.position.set(0, 0, -BLOCK_THICK * 0.5 * progress - 0.01 * progress);
+
+        spineMesh.visible = true;
+        spineMesh.position.set(0, 0, (frontZ + backZ) * 0.5 - 0.006 * progress);
         spineMesh.rotation.set(0, Math.PI * 0.5 * (1 - progress), 0);
-        spineMesh.scale.set(1 - progress * 0.05, 1, 1 - progress * 0.52);
+        spineMesh.scale.set(1 - progress * 0.05, 1, 1 - progress * 0.58);
       } else if (kind === 'back') {
         const backStartZ = -BLOCK_THICK / 2 - COVER_THICK / 2 - 0.006;
         const backEndZ = BLOCK_THICK / 2 + COVER_THICK / 2;
-        backCoverPivot.position.set(0, 0, backStartZ + (backEndZ - backStartZ) * progress);
-        backCoverPivot.rotation.y = -progress * Math.PI;
+        const backZ = backStartZ + (backEndZ - backStartZ) * progress;
+        const frontZ = backStartZ;
+
+        frontCoverPivot.position.set(0, 0, frontZ);
+        frontCoverPivot.rotation.y = -Math.PI - 0.016 * (1 - progress);
+        backCoverPivot.position.set(0, 0, backZ);
+        backCoverPivot.rotation.y = -progress * Math.PI + 0.016 * (1 - progress);
+
+        const archScale = Math.max(0, Math.min(1, (0.8 - progress) / 0.8));
         closedRightBlock.visible = false;
         closedLeftBlock.visible = false;
         rightArchGroup.visible = false;
         leftArchGroup.visible = true;
-        leftArchGroup.position.set(0, 0, BLOCK_THICK / 2);
-        setSkirtThickness(leftSkirtGeo, BLOCK_THICK);
+        leftArchGroup.position.set(0, 0, BLOCK_THICK / 2 - 0.002);
+        leftArchedTop.scale.z = archScale;
+        setSkirtThickness(leftSkirtGeo, BLOCK_THICK, archScale, restLeftSkirtTopZ);
         leftPageFaceMat.map = getPageTexture(bookPages.length - 3, 'left');
+
+        spineMesh.visible = true;
+        spineMesh.position.set(0, 0, (frontZ + backZ) * 0.5 - 0.006 * (1 - progress));
+        spineMesh.rotation.set(0, -Math.PI * 0.5 * progress, 0);
+        spineMesh.scale.set(0.95 + progress * 0.05, 1, 0.42 + progress * 0.58);
       } else {
         const leftS = Math.max(fromSp, toSp);
         const rightS = Math.min(fromSp, toSp);
@@ -1534,7 +1577,7 @@ export default function RulesBook3D({ regulation }) {
       const totalDx = e.clientX - gesture.startX;
       const totalDy = e.clientY - gesture.startY;
 
-      if (gesture.mode === 'pending' && gesture.totalMove > 7) {
+      if (gesture.mode === 'pending' && gesture.totalMove > 14) {
         if (Math.abs(totalDx) >= Math.abs(totalDy) * 0.85) {
           const dir = totalDx < 0 ? 1 : -1;
           const relY = ((gesture.startY - rect.top) / Math.max(1, rect.height)) * 2 - 1;
@@ -1584,8 +1627,22 @@ export default function RulesBook3D({ regulation }) {
       if (g.mode === 'pinch') return;
 
       if (g.mode === 'page-drag' && state.liveDrag) {
-        const recentFlick = performance.now() - g.lastMoveTime < 70;
-        const effectiveVx = recentFlick ? g.vx : 0;
+        const dtDrag = performance.now() - g.downTime;
+        const recentFlick = performance.now() - g.lastMoveTime < 120;
+        const quickSwipe = dtDrag < 280 && Math.abs(e.clientX - g.startX) > 28;
+        const effectiveVx = recentFlick || quickSwipe ? g.vx : 0;
+        // Small accidental mouse nudge (< 24px total drag) turns page normally as a click!
+        if (g.totalMove < 24 && dtDrag < 380) {
+          const drag = state.liveDrag;
+          state.liveDrag = null;
+          if (drag.kind === 'sheet' || drag.kind === 'cover' || drag.kind === 'back') {
+            startFlip(drag.toSpread, drag.toStep ?? null, drag.progress, drag.cornerBias);
+          } else if (drag.kind === 'pan') {
+            state.mobileStep = drag.toStep;
+            updateStatusText(state.spread, state.mobileStep);
+          }
+          return;
+        }
         finishOrSpringBackDrag(state.liveDrag, effectiveVx);
         return;
       }
@@ -1594,7 +1651,7 @@ export default function RulesBook3D({ regulation }) {
       const rect = el.getBoundingClientRect();
       const relX = (e.clientX - rect.left) / Math.max(1, rect.width);
 
-      if (g.mode === 'pending' && g.totalMove < 12 && dt < 320) {
+      if ((g.mode === 'pending' || (g.mode === 'orbit' && g.totalMove < 22)) && g.totalMove < 22 && dt < 450) {
         if ((state.spread <= 0 && !state.isMobile) || (state.isMobile && state.mobileStep === 0)) {
           goNext();
         } else if (state.spread >= numLeaves && !state.isMobile) {
