@@ -651,17 +651,17 @@ export default function RulesBook3D({ regulation }) {
     rimLight.position.set(-4.2, -2.0, -3.2);
     scene.add(rimLight);
 
-    // Soft floating radial contact shadow underneath the book (clean, zero bugs!)
+    // Soft floating radial contact shadow safely behind max 3D book rotation radius (never intersects book!)
     const contactShadowTex = createSoftContactShadowTexture();
-    const contactShadowGeo = new THREE.PlaneGeometry(5.8, 4.2);
+    const contactShadowGeo = new THREE.PlaneGeometry(7.2, 5.4);
     const contactShadowMat = new THREE.MeshBasicMaterial({
       map: contactShadowTex,
       transparent: true,
       depthWrite: false,
-      opacity: 0.78
+      opacity: 0.72
     });
     const contactShadowMesh = new THREE.Mesh(contactShadowGeo, contactShadowMat);
-    contactShadowMesh.position.set(0, -0.06, -0.46);
+    contactShadowMesh.position.set(0, -0.1, -2.35);
     scene.add(contactShadowMesh);
 
     const assets = { leatherFront: null, leatherBack: null, paperLeft: null, paperRight: null, logo: null };
@@ -747,7 +747,8 @@ export default function RulesBook3D({ regulation }) {
     const edgeMat = new THREE.MeshStandardMaterial({
       map: paperEdgeTex,
       roughness: 0.88,
-      metalness: 0.02
+      metalness: 0.02,
+      side: THREE.DoubleSide
     });
 
     // 1. Front Cover Pivot
@@ -898,13 +899,19 @@ export default function RulesBook3D({ regulation }) {
       map: fallbackPaper,
       roughness: 0.88,
       metalness: 0.01,
-      side: THREE.FrontSide
+      side: THREE.FrontSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1
     });
     const turnBackMat = new THREE.MeshStandardMaterial({
       map: fallbackPaper,
       roughness: 0.88,
       metalness: 0.01,
-      side: THREE.BackSide
+      side: THREE.BackSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1
     });
 
     const turnFrontMesh = new THREE.Mesh(turnFrontGeo, turnFrontMat);
@@ -1013,13 +1020,21 @@ export default function RulesBook3D({ regulation }) {
       }
     };
 
+    const thickForRight = (sp) => {
+      const f = Math.min(1, Math.max(0, (sp - 1) / Math.max(1, numLeaves - 2)));
+      return 0.016 + (BLOCK_THICK - 0.016) * (1 - f);
+    };
+    const thickForLeft = (sp) => {
+      const f = Math.min(1, Math.max(0, (sp - 1) / Math.max(1, numLeaves - 2)));
+      return 0.016 + (BLOCK_THICK - 0.016) * f;
+    };
+
     const syncStaticMeshes = (spread, coverProgress = null) => {
       const openFrac =
         coverProgress !== null ? coverProgress : spread <= 0 || spread >= numLeaves ? 0 : 1;
 
-      const bodyFrac = spread <= 1 ? 0 : Math.min(1, (spread - 1) / Math.max(1, numLeaves - 2));
-      const rightThick = Math.max(0.025, BLOCK_THICK * (1 - bodyFrac));
-      const leftThick = Math.max(0.025, BLOCK_THICK * bodyFrac);
+      const rightThick = thickForRight(spread);
+      const leftThick = thickForLeft(spread);
 
       frontFaceMat.map = getPageTexture(0, 'right');
       frontInnerMat.map = getPageTexture(1, 'left');
@@ -1090,26 +1105,16 @@ export default function RulesBook3D({ regulation }) {
         }
 
         spineMesh.visible = true;
-        spineMesh.position.set(0, 0, -BLOCK_THICK / 2 - COVER_THICK / 2 - 0.018);
+        spineMesh.position.set(0, 0, -BLOCK_THICK / 2 - COVER_THICK / 2 - 0.012);
         spineMesh.rotation.set(0, 0, 0);
-        spineMesh.scale.set(0.75, 1, 0.35);
+        spineMesh.scale.set(0.95, 1, 0.48);
       }
-
-      frontFaceMat.needsUpdate = true;
-      frontInnerMat.needsUpdate = true;
-      backInnerMat.needsUpdate = true;
-      backOuterMat.needsUpdate = true;
-      rightPageFaceMat.needsUpdate = true;
-      leftPageFaceMat.needsUpdate = true;
     };
 
     const prepareSheetVisuals = (fromSpread, toSpread, direction) => {
       const leafIdx = direction === 1 ? fromSpread : toSpread;
       turnFrontMat.map = getPageTexture(leafIdx * 2, 'right');
       turnBackMat.map = getPageTexture(leafIdx * 2 + 1, 'left');
-      turnFrontMat.needsUpdate = true;
-      turnBackMat.needsUpdate = true;
-      turnGroup.visible = true;
 
       closedLeftBlock.visible = false;
       closedRightBlock.visible = false;
@@ -1118,10 +1123,8 @@ export default function RulesBook3D({ regulation }) {
       const leftSpread = direction === 1 ? fromSpread : toSpread;
       const rightSpread = direction === 1 ? toSpread : fromSpread;
       const baseZ = -BLOCK_THICK / 2;
-      const rFrac = 1 - Math.min(1, Math.max(0, (rightSpread - 1) / Math.max(1, numLeaves - 2)));
-      const lFrac = Math.min(1, Math.max(0, (leftSpread - 1) / Math.max(1, numLeaves - 2)));
-      const rightThick = Math.max(0.025, BLOCK_THICK * rFrac);
-      const leftThick = Math.max(0.025, BLOCK_THICK * lFrac);
+      const rightThick = thickForRight(rightSpread);
+      const leftThick = thickForLeft(leftSpread);
 
       if (leftSpread >= 2) {
         leftArchGroup.visible = true;
@@ -1135,11 +1138,9 @@ export default function RulesBook3D({ regulation }) {
       rightArchGroup.position.set(0, 0, baseZ + rightThick);
       setSkirtThickness(rightSkirtGeo, rightThick);
       rightPageFaceMat.map = getPageTexture(rightSpread * 2, 'right');
-      rightPageFaceMat.needsUpdate = true;
-      leftPageFaceMat.needsUpdate = true;
     };
 
-    const applyTurnProgress = (kind, progress, cornerBias = -0.35) => {
+    const applyTurnProgress = (kind, progress, cornerBias = -0.35, fromSp = state.spread, toSp = state.spread) => {
       if (kind === 'cover') {
         const coverStartZ = BLOCK_THICK / 2 + COVER_THICK / 2;
         const coverEndZ = -BLOCK_THICK / 2 - COVER_THICK / 2 - 0.006;
@@ -1152,9 +1153,9 @@ export default function RulesBook3D({ regulation }) {
         rightArchGroup.position.set(0, 0, BLOCK_THICK / 2);
         setSkirtThickness(rightSkirtGeo, BLOCK_THICK);
         rightPageFaceMat.map = getPageTexture(2, 'right');
-        spineMesh.position.set(0, 0, -BLOCK_THICK * 0.5 * progress);
+        spineMesh.position.set(0, 0, -BLOCK_THICK * 0.5 * progress - 0.01 * progress);
         spineMesh.rotation.set(0, Math.PI * 0.5 * (1 - progress), 0);
-        spineMesh.scale.set(1 - progress * 0.25, 1, 1 - progress * 0.65);
+        spineMesh.scale.set(1 - progress * 0.05, 1, 1 - progress * 0.52);
       } else if (kind === 'back') {
         const backStartZ = -BLOCK_THICK / 2 - COVER_THICK / 2 - 0.006;
         const backEndZ = BLOCK_THICK / 2 + COVER_THICK / 2;
@@ -1168,17 +1169,10 @@ export default function RulesBook3D({ regulation }) {
         setSkirtThickness(leftSkirtGeo, BLOCK_THICK);
         leftPageFaceMat.map = getPageTexture(bookPages.length - 3, 'left');
       } else {
-        const animOrDrag = state.liveDrag || state.flipAnim;
-        const leftS = animOrDrag
-          ? Math.max(animOrDrag.fromSpread, animOrDrag.toSpread)
-          : state.spread;
-        const rightS = animOrDrag
-          ? Math.min(animOrDrag.fromSpread, animOrDrag.toSpread)
-          : state.spread;
-        const rFrac = 1 - Math.min(1, Math.max(0, (rightS - 1) / Math.max(1, numLeaves - 2)));
-        const lFrac = Math.min(1, Math.max(0, (leftS - 1) / Math.max(1, numLeaves - 2)));
-        const zRight = -BLOCK_THICK / 2 + Math.max(0.025, BLOCK_THICK * rFrac) + 0.004;
-        const zLeft = -BLOCK_THICK / 2 + Math.max(0.025, BLOCK_THICK * lFrac) + 0.004;
+        const leftS = Math.max(fromSp, toSp);
+        const rightS = Math.min(fromSp, toSp);
+        const zRight = -BLOCK_THICK / 2 + thickForRight(rightS) + 0.008;
+        const zLeft = -BLOCK_THICK / 2 + thickForLeft(leftS) + 0.008;
         updateCurvedPage(progress, zRight, zLeft, cornerBias);
       }
     };
@@ -1207,14 +1201,16 @@ export default function RulesBook3D({ regulation }) {
       if (fromSpread === 0 || toSpread === 0) kind = 'cover';
       else if (fromSpread === numLeaves || toSpread === numLeaves) kind = 'back';
 
+      const startProgress =
+        startProgOverride !== null ? startProgOverride : direction === 1 ? 0.001 : 0.999;
+      const endProgress = direction === 1 ? 0.999 : 0.001;
+      const dist = Math.abs(endProgress - startProgress);
+
       if (kind === 'sheet') {
         prepareSheetVisuals(fromSpread, toSpread, direction);
+        applyTurnProgress(kind, startProgress, cornerBias, fromSpread, toSpread);
+        turnGroup.visible = true;
       }
-
-      const startProgress =
-        startProgOverride !== null ? startProgOverride : direction === 1 ? 0 : 1;
-      const endProgress = direction === 1 ? 1 : 0;
-      const dist = Math.abs(endProgress - startProgress);
 
       state.flipAnim = {
         fromSpread,
@@ -1315,7 +1311,11 @@ export default function RulesBook3D({ regulation }) {
             return { kind: 'pan', direction: 1, fromStep: state.mobileStep, toStep: nextS, progress: 0 };
           }
           const kind = state.spread === 0 ? 'cover' : tgt.spread >= numLeaves ? 'back' : 'sheet';
-          if (kind === 'sheet') prepareSheetVisuals(state.spread, tgt.spread, 1);
+          if (kind === 'sheet') {
+            prepareSheetVisuals(state.spread, tgt.spread, 1);
+            applyTurnProgress(kind, 0.002, cornerBias, state.spread, tgt.spread);
+            turnGroup.visible = true;
+          }
           prewarmAround(tgt.spread);
           return {
             kind,
@@ -1324,7 +1324,7 @@ export default function RulesBook3D({ regulation }) {
             toSpread: tgt.spread,
             fromStep: state.mobileStep,
             toStep: nextS,
-            progress: 0,
+            progress: 0.002,
             cornerBias
           };
         } else {
@@ -1335,7 +1335,11 @@ export default function RulesBook3D({ regulation }) {
             return { kind: 'pan', direction: -1, fromStep: state.mobileStep, toStep: prevS, progress: 0 };
           }
           const kind = tgt.spread === 0 ? 'cover' : state.spread >= numLeaves ? 'back' : 'sheet';
-          if (kind === 'sheet') prepareSheetVisuals(state.spread, tgt.spread, -1);
+          if (kind === 'sheet') {
+            prepareSheetVisuals(state.spread, tgt.spread, -1);
+            applyTurnProgress(kind, 0.998, cornerBias, state.spread, tgt.spread);
+            turnGroup.visible = true;
+          }
           prewarmAround(tgt.spread);
           return {
             kind,
@@ -1344,7 +1348,7 @@ export default function RulesBook3D({ regulation }) {
             toSpread: tgt.spread,
             fromStep: state.mobileStep,
             toStep: prevS,
-            progress: 1,
+            progress: 0.998,
             cornerBias
           };
         }
@@ -1353,28 +1357,36 @@ export default function RulesBook3D({ regulation }) {
           if (state.spread >= numLeaves) return null;
           const toS = state.spread + 1;
           const kind = state.spread === 0 ? 'cover' : toS >= numLeaves ? 'back' : 'sheet';
-          if (kind === 'sheet') prepareSheetVisuals(state.spread, toS, 1);
+          if (kind === 'sheet') {
+            prepareSheetVisuals(state.spread, toS, 1);
+            applyTurnProgress(kind, 0.002, cornerBias, state.spread, toS);
+            turnGroup.visible = true;
+          }
           prewarmAround(toS);
           return {
             kind,
             direction: 1,
             fromSpread: state.spread,
             toSpread: toS,
-            progress: 0,
+            progress: 0.002,
             cornerBias
           };
         } else {
           if (state.spread <= 0) return null;
           const toS = state.spread - 1;
           const kind = toS === 0 ? 'cover' : state.spread >= numLeaves ? 'back' : 'sheet';
-          if (kind === 'sheet') prepareSheetVisuals(state.spread, toS, -1);
+          if (kind === 'sheet') {
+            prepareSheetVisuals(state.spread, toS, -1);
+            applyTurnProgress(kind, 0.998, cornerBias, state.spread, toS);
+            turnGroup.visible = true;
+          }
           prewarmAround(toS);
           return {
             kind,
             direction: -1,
             fromSpread: state.spread,
             toSpread: toS,
-            progress: 1,
+            progress: 0.998,
             cornerBias
           };
         }
@@ -1549,11 +1561,11 @@ export default function RulesBook3D({ regulation }) {
         } else if (drag.direction === 1) {
           const p = Math.max(0.002, Math.min(0.995, -totalDx / dragSpan));
           drag.progress = p;
-          applyTurnProgress(drag.kind, p, drag.cornerBias);
+          applyTurnProgress(drag.kind, p, drag.cornerBias, drag.fromSpread, drag.toSpread);
         } else {
           const p = Math.max(0.005, Math.min(0.998, 1 - totalDx / dragSpan));
           drag.progress = p;
-          applyTurnProgress(drag.kind, p, drag.cornerBias);
+          applyTurnProgress(drag.kind, p, drag.cornerBias, drag.fromSpread, drag.toSpread);
         }
       } else if (gesture.mode === 'orbit') {
         state.orbitYaw = Math.max(-0.72, Math.min(0.72, state.orbitYaw + dx * 0.0046));
@@ -1663,7 +1675,7 @@ export default function RulesBook3D({ regulation }) {
         const progress =
           anim.startProgress + (anim.endProgress - anim.startProgress) * ease;
 
-        applyTurnProgress(anim.kind, progress, anim.cornerBias);
+        applyTurnProgress(anim.kind, progress, anim.cornerBias, anim.fromSpread, anim.toSpread);
 
         if (rawT >= 1) {
           turnGroup.visible = false;
@@ -1747,8 +1759,8 @@ export default function RulesBook3D({ regulation }) {
       const spreadOpen = coverOpenFrac > 0.35 && coverOpenFrac < 1.5;
       contactShadowMesh.position.set(
         spreadOpen ? 0 : state.curBookX + (coverOpenFrac < 1 ? PAGE_W * 0.5 : -PAGE_W * 0.5),
-        -0.06,
-        -0.46
+        -0.1,
+        -2.35
       );
       contactShadowMesh.scale.set(spreadOpen ? 1.55 : 0.92, 1.0, 1.0);
 
